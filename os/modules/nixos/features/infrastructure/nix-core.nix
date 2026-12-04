@@ -48,6 +48,9 @@ in
       '';
     };
 
+    # Évite de saturer /tmp (monté en tmpfs via hardening.nix) lors de gros builds (ex. Go/Caddy)
+    systemd.services.nix-daemon.environment.TMPDIR = "/var/tmp";
+
     boot.kernel.sysctl = {
       # Nécessaire pour le sandboxing de Nix (isolation des builds).
       # Bien que le noyau 'hardened' le désactive par défaut pour limiter la surface d'attaque,
