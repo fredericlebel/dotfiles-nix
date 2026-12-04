@@ -27,7 +27,7 @@ in
 
     version = lib.mkOption {
       type = lib.types.str;
-      default = "2026.11.1";
+      default = "2026.12.0";
       description = "Version / tag de l'image de conteneur Home Assistant.";
     };
   };
