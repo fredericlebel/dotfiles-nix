@@ -51,6 +51,21 @@ in
     # Évite de saturer /tmp (monté en tmpfs via hardening.nix) lors de gros builds (ex. Go/Caddy)
     systemd.services.nix-daemon.environment.TMPDIR = "/var/tmp";
 
+    # Plafonnement des journaux systemd et purge périodique des images Podman inutilisées
+    services.journald.extraConfig = ''
+      SystemMaxUse=500M
+      MaxRetentionSec=14day
+    '';
+
+    virtualisation.podman.autoPrune = lib.mkIf config.virtualisation.podman.enable {
+      enable = true;
+      dates = "weekly";
+      flags = [
+        "--all"
+        "--filter=until=168h"
+      ];
+    };
+
     boot.kernel.sysctl = {
       # Nécessaire pour le sandboxing de Nix (isolation des builds).
       # Bien que le noyau 'hardened' le désactive par défaut pour limiter la surface d'attaque,
