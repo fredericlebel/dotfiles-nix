@@ -13,7 +13,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    security.auditd.enable = true;
+    security.auditd = {
+      enable = true;
+      settings = {
+        max_log_file = 50;
+        num_logs = 5;
+        max_log_file_action = "rotate";
+      };
+    };
     security.audit = {
       enable = true;
       rules = [
