@@ -8,9 +8,6 @@
 let
   cfg = config.my.features.ai.agent-skills;
 
-  # Répertoire racine où AGY découvre globalement les skills
-  skillsTargetDir = ".gemini/config/skills";
-
   # Fonction helper pour générer les fichiers home.file pour une source donnée
   mkSkillEntries =
     {
@@ -28,13 +25,16 @@ let
       selectedSkills = if targets == [ ] then allSkills else lib.intersectLists targets allSkills;
     in
     lib.listToAttrs (
-      map (skillName: {
-        name = "${skillsTargetDir}/${skillName}";
-        value = {
-          source = "${skillsPath}/${skillName}";
-          recursive = true;
-        };
-      }) selectedSkills
+      lib.concatMap (
+        targetDir:
+        map (skillName: {
+          name = "${targetDir}/${skillName}";
+          value = {
+            source = "${skillsPath}/${skillName}";
+            recursive = true;
+          };
+        }) selectedSkills
+      ) cfg.targetDirs
     );
 
   # Entrées pour Anthropic
@@ -48,20 +48,47 @@ let
     else
       { };
 
+  # Entrées pour Matt Pocock (organisées par catégories sous skills/<category>/)
+  mattpocockEntries =
+    if cfg.sources.mattpocock.enable && (inputs ? mattpocock-agent-skills) then
+      lib.foldl' (
+        acc: category:
+        acc
+        // (mkSkillEntries {
+          sourceRoot = inputs.mattpocock-agent-skills;
+          subDir = "skills/${category}";
+          targets = cfg.sources.mattpocock.targets;
+        })
+      ) { } cfg.sources.mattpocock.categories
+    else
+      { };
+
   # Entrées pour les sources additionnelles futures
   customEntries = lib.concatMapAttrs (
     _: srcCfg:
-    lib.mkIf srcCfg.enable (mkSkillEntries {
-      sourceRoot = srcCfg.src;
-      inherit (srcCfg) subDir;
-      inherit (srcCfg) targets;
-    })
+    if srcCfg.enable then
+      mkSkillEntries {
+        sourceRoot = srcCfg.src;
+        inherit (srcCfg) subDir;
+        inherit (srcCfg) targets;
+      }
+    else
+      { }
   ) cfg.customSources;
 
 in
 {
   options.my.features.ai.agent-skills = {
-    enable = lib.mkEnableOption "Gestion reproductible et déclarative des Agent Skills dans AGY";
+    enable = lib.mkEnableOption "Gestion reproductible et déclarative des Agent Skills (AGY, OpenCode)";
+
+    targetDirs = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        ".gemini/config/skills"
+        ".config/opencode/skills"
+      ];
+      description = "Répertoires cibles (relatifs au HOME) où projeter les skills (AGY, OpenCode, etc.).";
+    };
 
     enableNodejs = lib.mkOption {
       type = lib.types.bool;
@@ -80,6 +107,34 @@ in
           type = lib.types.listOf lib.types.str;
           default = [ ];
           description = "Liste des skills à importer (vide pour tous les skills du dépôt).";
+        };
+      };
+
+      mattpocock = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Activer les skills du dépôt mattpocock/skills.";
+        };
+        categories = lib.mkOption {
+          type = lib.types.listOf (
+            lib.types.enum [
+              "engineering"
+              "productivity"
+              "in-progress"
+              "misc"
+            ]
+          );
+          default = [
+            "engineering"
+            "productivity"
+          ];
+          description = "Catégories de skills à importer depuis mattpocock/skills.";
+        };
+        targets = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "Liste des skills à importer (vide pour tous les skills des catégories sélectionnées).";
         };
       };
     };
@@ -116,7 +171,7 @@ in
       pkgs.nodejs_22
     ];
 
-    # Projection immuable dans ~/.gemini/config/skills/
-    home.file = anthropicEntries // customEntries;
+    # Projection immuable dans les répertoires cibles (~/.gemini/config/skills/, ~/.config/opencode/skills/, ...)
+    home.file = anthropicEntries // mattpocockEntries // customEntries;
   };
 }
