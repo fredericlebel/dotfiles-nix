@@ -254,6 +254,22 @@
         "type": "github"
       }
     },
+    "mattpocock-agent-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796641915,
+        "narHash": "sha256-FU/CPeAqkPG/uxgr5whV8KHBMIDeGlNlvnt8bJm4dt4=",
+        "owner": "mattpocock",
+        "repo": "skills",
+        "rev": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mattpocock",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
     "nix-github-actions": {
       "inputs": {
         "nixpkgs": [
@@ -433,6 +449,7 @@
         "disko": "disko",
         "home-manager": "home-manager",
         "mac-app-util": "mac-app-util",
+        "mattpocock-agent-skills": "mattpocock-agent-skills",
         "nix-homebrew": "nix-homebrew",
         "nix-vscode-extensions": "nix-vscode-extensions",
         "nixpkgs": "nixpkgs_6",

@@ -59,6 +59,10 @@
       url = "github:anthropics/skills";
       flake = false;
     };
+    mattpocock-agent-skills = {
+      url = "github:mattpocock/skills";
+      flake = false;
+    };
   };
 
   outputs =
