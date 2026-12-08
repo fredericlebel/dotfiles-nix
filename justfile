@@ -281,16 +281,18 @@ restic-ls host service='postgres' snapshot='latest':
 
 # DAY 2 : AGENT SKILLS (AGY & Écosystème IA)
 
-# [Day 2] Lister les Agent Skills AGY installés et actifs
+# [Day 2] Lister les Agent Skills installés et actifs (AGY & OpenCode)
 [group('day-2')]
 [group('agent-skills')]
 agent-skills-list:
-    @echo "{{green}}🧠 Agent Skills AGY actifs dans ~/.gemini/config/skills :{{reset}}"
-    @if [ -d "$HOME/.gemini/config/skills" ]; then \
-        ls -l "$HOME/.gemini/config/skills"; \
-    else \
-        echo "Aucun skill installé pour le moment."; \
-    fi
+    @for dir in "$HOME/.gemini/config/skills" "$HOME/.config/opencode/skills"; do \
+        echo "{{green}}🧠 Agent Skills actifs dans $dir :{{reset}}"; \
+        if [ -d "$dir" ]; then \
+            ls -l "$dir"; \
+        else \
+            echo "Aucun skill installé pour le moment."; \
+        fi; \
+    done
 
 # [Day 2] Mettre à jour l'input Flake des skills d'Anthropic
 [group('day-2')]
@@ -298,6 +300,15 @@ agent-skills-list:
 agent-skills-update-anthropic:
     @echo "{{green}}🔄 Mise à jour de l'input Flake anthropic-agent-skills...{{reset}}"
     nix flake lock --update-input anthropic-agent-skills
+    @echo "{{green}}Application de la nouvelle version sur macOS...{{reset}}"
+    just switch-mac
+
+# [Day 2] Mettre à jour l'input Flake des skills de Matt Pocock
+[group('day-2')]
+[group('agent-skills')]
+agent-skills-update-mattpocock:
+    @echo "{{green}}🔄 Mise à jour de l'input Flake mattpocock-agent-skills...{{reset}}"
+    nix flake lock --update-input mattpocock-agent-skills
     @echo "{{green}}Application de la nouvelle version sur macOS...{{reset}}"
     just switch-mac
 

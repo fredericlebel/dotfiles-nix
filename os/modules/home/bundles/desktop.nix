@@ -43,9 +43,19 @@ in
       ai = {
         agent-skills = {
           enable = true;
-          sources.anthropic = {
-            enable = true;
-            targets = [ ]; # Importe l'ensemble des skills disponibles
+          sources = {
+            anthropic = {
+              enable = true;
+              targets = [ ]; # Importe l'ensemble des skills disponibles
+            };
+            mattpocock = {
+              enable = true;
+              categories = [
+                "engineering"
+                "productivity"
+              ];
+              targets = [ ]; # Importe l'ensemble des skills disponibles
+            };
           };
         };
       };
