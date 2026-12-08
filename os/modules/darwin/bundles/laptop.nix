@@ -12,6 +12,7 @@ in
     ../features/provision/ghostty.nix
     ../features/provision/homebrew.nix
     ../features/provision/logseq.nix
+    ../features/provision/opencode.nix
     ../features/podman.nix
     ../features/system-defaults.nix
     ../features/antigravity-cli.nix
@@ -30,6 +31,7 @@ in
       homebrew.enable = lib.mkDefault true;
       podman.enable = lib.mkDefault true;
       antigravity-cli.enable = lib.mkDefault true;
+      ai.opencode.enable = lib.mkDefault true;
       editors.vscode = {
         enable = lib.mkDefault true;
         insiders.enable = lib.mkDefault true;

@@ -16,6 +16,7 @@
     aerospace.enable = true;
     logseq.enable = true;
     antigravity-cli.enable = true;
+    ai.opencode.enable = true;
     terminals.ghostty.enable = true;
     editors.vscode = {
       enable = true;
