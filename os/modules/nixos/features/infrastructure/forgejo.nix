@@ -62,6 +62,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.forgejo = {
+        # renovate: datasource=docker depName=codeberg.org/forgejo/forgejo
         image = "codeberg.org/forgejo/forgejo:15";
         ports = [
           "127.0.0.1:3000:3000"

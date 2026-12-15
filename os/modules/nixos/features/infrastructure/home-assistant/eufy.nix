@@ -22,6 +22,7 @@ in
 
     bridgeVersion = lib.mkOption {
       type = lib.types.str;
+      # renovate: datasource=docker depName=ghcr.io/mega-yfue/ha-eufy-sdk-bridge
       default = "0.6.0";
       description = "Version / tag de l'image ghcr.io/mega-yfue/ha-eufy-sdk-bridge.";
     };
