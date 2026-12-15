@@ -27,6 +27,7 @@ in
 
     version = lib.mkOption {
       type = lib.types.str;
+      # renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant
       default = "2026.12.0";
       description = "Version / tag de l'image de conteneur Home Assistant.";
     };
