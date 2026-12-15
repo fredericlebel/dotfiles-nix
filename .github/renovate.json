@@ -1,0 +1,77 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+	"timezone": "America/Toronto",
+	"schedule": ["before 6am on monday"],
+	"platformCommit": "enabled",
+	"labels": ["dependencies"],
+	"nix": {
+		"enabled": true
+	},
+	"lockFileMaintenance": {
+		"enabled": true,
+		"schedule": ["before 6am on monday"]
+	},
+	"customManagers": [
+		{
+			"customType": "regex",
+			"description": "Mettre à jour les versions d'images OCI épinglées dans les modules Nix",
+			"managerFilePatterns": ["**/*.nix"],
+			"matchStrings": [
+				"#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+versioning=(?<versioning>\\S+))?\\s*\\n\\s*\\w+\\s*=\\s*\"(?<currentValue>[^:\"]+)\";",
+				"#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+versioning=(?<versioning>\\S+))?\\s*\\n\\s*image\\s*=\\s*\"[^:\"]+:(?<currentValue>[^:\"]+)\";"
+			]
+		},
+		{
+			"customType": "regex",
+			"description": "Mettre à jour les versions d'outils épinglées dans les workflows GitHub Actions",
+			"managerFilePatterns": [".github/workflows/*.yml", ".github/workflows/*.yaml"],
+			"matchStrings": [
+				"#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+extractVersion=(?<extractVersion>\\S+))?\\s*\\n\\s*\\w+:\\s*[\"']?(?<currentValue>[^\\s\"']+)[\"']?"
+			]
+		}
+	],
+	"packageRules": [
+		{
+			"description": "Router les providers et modules OpenTofu vers registry.opentofu.org",
+			"matchDatasources": ["terraform-provider", "terraform-module"],
+			"registryUrls": ["https://registry.opentofu.org"]
+		},
+		{
+			"description": "Ne pas modifier manuellement required_version dans les fichiers OpenTofu",
+			"matchManagers": ["terraform"],
+			"matchDepTypes": ["required_version"],
+			"enabled": false
+		},
+		{
+			"description": "Grouper toutes les mises à jour GitHub Actions",
+			"matchManagers": ["github-actions"],
+			"groupName": "github-actions"
+		},
+		{
+			"description": "Auto-merger les mises à jour mineures, patchs et digests des GitHub Actions",
+			"matchManagers": ["github-actions"],
+			"matchUpdateTypes": ["minor", "patch", "digest"],
+			"automerge": true
+		},
+		{
+			"description": "Grouper les mises à jour du Flake devshell",
+			"matchManagers": ["nix"],
+			"matchFileNames": ["os/nix/dev/**"],
+			"groupName": "nix-devshell"
+		},
+		{
+			"description": "Grouper les mises à jour des Agent Skills dans flake.lock",
+			"matchManagers": ["nix"],
+			"matchPackageNames": ["anthropic-agent-skills", "mattpocock-agent-skills"],
+			"groupName": "nix-agent-skills"
+		},
+		{
+			"description": "Grouper les autres inputs Nix du Flake racine",
+			"matchManagers": ["nix"],
+			"matchFileNames": ["flake.nix", "flake.lock"],
+			"matchPackageNames": ["!anthropic-agent-skills", "!mattpocock-agent-skills"],
+			"groupName": "nix-flake-inputs"
+		}
+	]
+}
