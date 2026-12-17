@@ -18,6 +18,7 @@
     antigravity-cli.enable = true;
     ai.opencode.enable = true;
     terminals.ghostty.enable = true;
+    terminals.rex.enable = true;
     editors.vscode = {
       enable = true;
       insiders.enable = true;
