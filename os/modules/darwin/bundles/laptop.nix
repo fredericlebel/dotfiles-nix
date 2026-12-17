@@ -13,6 +13,7 @@ in
     ../features/provision/homebrew.nix
     ../features/provision/logseq.nix
     ../features/provision/opencode.nix
+    ../features/provision/rex.nix
     ../features/podman.nix
     ../features/system-defaults.nix
     ../features/antigravity-cli.nix
