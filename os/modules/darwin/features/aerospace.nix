@@ -23,10 +23,10 @@ in
       aerospace = {
         enable = true;
         package = pkgs.aerospace.overrideAttrs (_oldAttrs: rec {
-          version = "0.21.3-Beta";
+          version = "0.22.2-Beta";
           src = pkgs.fetchzip {
             url = "https://github.com/nikitabobko/AeroSpace/releases/download/v${version}/AeroSpace-v${version}.zip";
-            hash = "sha256-JHXtF3IKUbge7z2cMBi4L9IruiByNPCIKugLe4ymvys=";
+            hash = "sha256-PbgebZC5nGBblF8GXYKSwKXoHVmeGRRuc/ts4+gpLcE=";
           };
         });
 
