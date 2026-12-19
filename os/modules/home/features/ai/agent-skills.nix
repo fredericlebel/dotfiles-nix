@@ -8,8 +8,8 @@
 let
   cfg = config.my.features.ai.agent-skills;
 
-  # Fonction helper pour générer les fichiers home.file pour une source donnée
-  mkSkillEntries =
+  # Normalise les skills d'une source sous forme de liste [{ name; path; }]
+  collectSkills =
     {
       sourceRoot,
       subDir ? "skills",
@@ -24,81 +24,168 @@ let
           [ ];
       selectedSkills = if targets == [ ] then allSkills else lib.intersectLists targets allSkills;
     in
-    lib.listToAttrs (
-      lib.concatMap (
-        targetDir:
-        map (skillName: {
-          name = "${targetDir}/${skillName}";
-          value = {
-            source = "${skillsPath}/${skillName}";
-            recursive = true;
-          };
-        }) selectedSkills
-      ) cfg.targetDirs
-    );
+    map (skillName: {
+      name = skillName;
+      path = "${skillsPath}/${skillName}";
+    }) selectedSkills;
 
-  # Entrées pour Anthropic
-  anthropicEntries =
-    if cfg.sources.anthropic.enable && (inputs ? anthropic-agent-skills) then
-      mkSkillEntries {
+  # Spécification unifiée des sources (utilisée pour les plugins AGY et les cibles plates)
+  sourcesSpec = {
+    anthropic = {
+      enable = cfg.sources.anthropic.enable && (inputs ? anthropic-agent-skills);
+      skills = collectSkills {
         sourceRoot = inputs.anthropic-agent-skills;
         subDir = "skills";
-        targets = cfg.sources.anthropic.targets;
-      }
-    else
-      { };
+        inherit (cfg.sources.anthropic) targets;
+      };
+      manifest = null;
+      metadata = {
+        name = "anthropic";
+        homepage = "https://github.com/anthropics/skills";
+        repository = "https://github.com/anthropics/skills";
+      };
+      extraEntries = [ ];
+    };
 
-  # Entrées pour Matt Pocock (organisées par catégories sous skills/<category>/)
-  mattpocockEntries =
-    if cfg.sources.mattpocock.enable && (inputs ? mattpocock-agent-skills) then
-      lib.foldl' (
-        acc: category:
-        acc
-        // (mkSkillEntries {
+    mattpocock = {
+      enable = cfg.sources.mattpocock.enable && (inputs ? mattpocock-agent-skills);
+      skills = lib.concatMap (
+        category:
+        collectSkills {
           sourceRoot = inputs.mattpocock-agent-skills;
           subDir = "skills/${category}";
-          targets = cfg.sources.mattpocock.targets;
-        })
-      ) { } cfg.sources.mattpocock.categories
-    else
-      { };
+          inherit (cfg.sources.mattpocock) targets;
+        }
+      ) cfg.sources.mattpocock.categories;
+      manifest = null;
+      metadata = {
+        name = "mattpocock";
+        homepage = "https://github.com/mattpocock/skills";
+        repository = "https://github.com/mattpocock/skills";
+      };
+      extraEntries = [ ];
+    };
 
-  # Entrées pour Superpowers (obra/superpowers)
-  superpowersEntries =
-    if cfg.sources.superpowers.enable && (inputs ? superpowers-agent-skills) then
-      mkSkillEntries {
+    superpowers = {
+      enable = cfg.sources.superpowers.enable && (inputs ? superpowers-agent-skills);
+      skills = collectSkills {
         sourceRoot = inputs.superpowers-agent-skills;
         subDir = "skills";
-        targets = cfg.sources.superpowers.targets;
-      }
-    else
-      { };
+        inherit (cfg.sources.superpowers) targets;
+      };
+      manifest = "${inputs.superpowers-agent-skills}/.antigravity-plugin/plugin.json";
+      metadata = {
+        name = "superpowers";
+      };
+      extraEntries = [
+        {
+          name = "assets/antigravity-logo.png";
+          path = "${inputs.superpowers-agent-skills}/assets/antigravity-logo.png";
+        }
+      ];
+    };
+  }
+  // lib.mapAttrs (name: srcCfg: {
+    inherit (srcCfg) enable;
+    skills = collectSkills {
+      sourceRoot = srcCfg.src;
+      inherit (srcCfg) subDir targets;
+    };
+    manifest = null;
+    metadata = {
+      inherit name;
+    };
+    extraEntries = [ ];
+  }) cfg.customSources;
 
-  # Entrées pour les sources additionnelles futures
-  customEntries = lib.concatMapAttrs (
-    _: srcCfg:
-    if srcCfg.enable then
-      mkSkillEntries {
-        sourceRoot = srcCfg.src;
-        inherit (srcCfg) subDir;
-        inherit (srcCfg) targets;
-      }
+  # Projection plate pour les outils attendant skills/<skillName>/ (ex: OpenCode)
+  flatSkillEntries = lib.foldl' (
+    acc: spec:
+    if spec.enable then
+      acc
+      // lib.listToAttrs (
+        lib.concatMap (
+          targetDir:
+          map (skill: {
+            name = "${targetDir}/${skill.name}";
+            value = {
+              source = skill.path;
+              recursive = true;
+            };
+          }) spec.skills
+        ) cfg.targetDirs
+      )
     else
-      { }
-  ) cfg.customSources;
+      acc
+  ) { } (lib.attrValues sourcesSpec);
+
+  # Construction d'un plugin natif Antigravity (AGY) minimal via linkFarm
+  mkAgyPlugin =
+    name: spec:
+    let
+      generatedManifest = pkgs.writeText "${name}-plugin.json" (builtins.toJSON spec.metadata);
+      manifestEntry =
+        if spec.manifest != null then
+          [
+            {
+              name = ".antigravity-plugin/plugin.json";
+              path = spec.manifest;
+            }
+          ]
+        else
+          [
+            {
+              name = "plugin.json";
+              path = generatedManifest;
+            }
+          ];
+      skillEntries = map (skill: {
+        name = "skills/${skill.name}";
+        inherit (skill) path;
+      }) spec.skills;
+    in
+    pkgs.linkFarm "agy-plugin-${name}" (manifestEntry ++ spec.extraEntries ++ skillEntries);
+
+  # Projection par source en plugins natifs Antigravity (~/.gemini/config/plugins/<source>/)
+  agyPluginEntries = lib.optionalAttrs cfg.agyPlugins.enable (
+    lib.concatMapAttrs (
+      name: spec:
+      if spec.enable && spec.skills != [ ] then
+        {
+          "${cfg.agyPlugins.dir}/${name}" = {
+            source = mkAgyPlugin name spec;
+            recursive = true;
+          };
+        }
+      else
+        { }
+    ) sourcesSpec
+  );
 
 in
 {
   options.my.features.ai.agent-skills = {
-    enable = lib.mkEnableOption "Gestion reproductible et déclarative des Agent Skills (AGY, OpenCode)";
+    enable = lib.mkEnableOption "Gestion reproductible et déclarative des Agent Skills et plugins (AGY, OpenCode)";
 
     targetDirs = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
-        ".gemini/config/skills"
         ".config/opencode/skills"
       ];
-      description = "Répertoires cibles (relatifs au HOME) où projeter les skills (AGY, OpenCode, etc.).";
+      description = "Répertoires cibles plats (relatifs au HOME) où projeter les skills (ex: OpenCode).";
+    };
+
+    agyPlugins = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Projeter chaque source activée comme plugin natif Antigravity (AGY).";
+      };
+      dir = lib.mkOption {
+        type = lib.types.str;
+        default = ".gemini/config/plugins";
+        description = "Répertoire cible (relatif au HOME) des plugins Antigravity (AGY).";
+      };
     };
 
     enableNodejs = lib.mkOption {
@@ -195,7 +282,7 @@ in
       pkgs.nodejs_22
     ];
 
-    # Projection immuable dans les répertoires cibles (~/.gemini/config/skills/, ~/.config/opencode/skills/, ...)
-    home.file = anthropicEntries // mattpocockEntries // superpowersEntries // customEntries;
+    # Projection immuable en plugins AGY (~/.gemini/config/plugins/<source>/) et en skills plats (~/.config/opencode/skills/)
+    home.file = flatSkillEntries // agyPluginEntries;
   };
 }

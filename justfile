@@ -285,14 +285,20 @@ restic-ls host service='postgres' snapshot='latest':
 [group('day-2')]
 [group('agent-skills')]
 agent-skills-list:
-    @for dir in "$HOME/.gemini/config/skills" "$HOME/.config/opencode/skills"; do \
-        echo "{{green}}🧠 Agent Skills actifs dans $dir :{{reset}}"; \
-        if [ -d "$dir" ]; then \
-            ls -l "$dir"; \
-        else \
-            echo "Aucun skill installé pour le moment."; \
-        fi; \
-    done
+    @echo "{{green}}🧩 Plugins AGY dans $HOME/.gemini/config/plugins :{{reset}}"
+    @if command -v agy >/dev/null 2>&1; then \
+        agy plugin list; \
+    elif [ -d "$HOME/.gemini/config/plugins" ]; then \
+        ls -l "$HOME/.gemini/config/plugins"; \
+    else \
+        echo "Aucun plugin AGY installé pour le moment."; \
+    fi
+    @echo "{{green}}🧠 Agent Skills OpenCode dans $HOME/.config/opencode/skills :{{reset}}"
+    @if [ -d "$HOME/.config/opencode/skills" ]; then \
+        ls -l "$HOME/.config/opencode/skills"; \
+    else \
+        echo "Aucun skill OpenCode installé pour le moment."; \
+    fi
 
 # [Day 2] Mettre à jour l'input Flake des skills d'Anthropic
 [group('day-2')]
