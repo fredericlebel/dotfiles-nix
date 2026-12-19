@@ -312,6 +312,15 @@ agent-skills-update-mattpocock:
     @echo "{{green}}Application de la nouvelle version sur macOS...{{reset}}"
     just switch-mac
 
+# [Day 2] Mettre à jour l'input Flake des skills Superpowers (obra/superpowers)
+[group('day-2')]
+[group('agent-skills')]
+agent-skills-update-superpowers:
+    @echo "{{green}}🔄 Mise à jour de l'input Flake superpowers-agent-skills...{{reset}}"
+    nix flake lock --update-input superpowers-agent-skills
+    @echo "{{green}}Application de la nouvelle version sur macOS...{{reset}}"
+    just switch-mac
+
 # [Day 2] Rechercher des skills dans le catalogue communautaire skills.sh
 [group('day-2')]
 [group('agent-skills')]
