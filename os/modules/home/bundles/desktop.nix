@@ -43,6 +43,7 @@ in
       ai = {
         agent-skills = {
           enable = true;
+          agyPlugins.enable = true;
           sources = {
             anthropic = {
               enable = true;
