@@ -49,11 +49,15 @@ in
               targets = [ ]; # Importe l'ensemble des skills disponibles
             };
             mattpocock = {
-              enable = true;
+              enable = false;
               categories = [
                 "engineering"
                 "productivity"
               ];
+              targets = [ ]; # Importe l'ensemble des skills disponibles
+            };
+            superpowers = {
+              enable = true;
               targets = [ ]; # Importe l'ensemble des skills disponibles
             };
           };

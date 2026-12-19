@@ -63,14 +63,14 @@
 		{
 			"description": "Grouper les mises à jour des Agent Skills dans flake.lock",
 			"matchManagers": ["nix"],
-			"matchPackageNames": ["anthropic-agent-skills", "mattpocock-agent-skills"],
+			"matchPackageNames": ["anthropic-agent-skills", "mattpocock-agent-skills", "superpowers-agent-skills"],
 			"groupName": "nix-agent-skills"
 		},
 		{
 			"description": "Grouper les autres inputs Nix du Flake racine",
 			"matchManagers": ["nix"],
 			"matchFileNames": ["flake.nix", "flake.lock"],
-			"matchPackageNames": ["!anthropic-agent-skills", "!mattpocock-agent-skills"],
+			"matchPackageNames": ["!anthropic-agent-skills", "!mattpocock-agent-skills", "!superpowers-agent-skills"],
 			"groupName": "nix-flake-inputs"
 		}
 	]

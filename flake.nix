@@ -63,6 +63,10 @@
       url = "github:mattpocock/skills";
       flake = false;
     };
+    superpowers-agent-skills = {
+      url = "github:obra/superpowers";
+      flake = false;
+    };
   };
 
   outputs =

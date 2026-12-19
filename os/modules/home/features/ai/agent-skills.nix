@@ -63,6 +63,17 @@ let
     else
       { };
 
+  # Entrées pour Superpowers (obra/superpowers)
+  superpowersEntries =
+    if cfg.sources.superpowers.enable && (inputs ? superpowers-agent-skills) then
+      mkSkillEntries {
+        sourceRoot = inputs.superpowers-agent-skills;
+        subDir = "skills";
+        targets = cfg.sources.superpowers.targets;
+      }
+    else
+      { };
+
   # Entrées pour les sources additionnelles futures
   customEntries = lib.concatMapAttrs (
     _: srcCfg:
@@ -113,7 +124,7 @@ in
       mattpocock = {
         enable = lib.mkOption {
           type = lib.types.bool;
-          default = true;
+          default = false;
           description = "Activer les skills du dépôt mattpocock/skills.";
         };
         categories = lib.mkOption {
@@ -135,6 +146,19 @@ in
           type = lib.types.listOf lib.types.str;
           default = [ ];
           description = "Liste des skills à importer (vide pour tous les skills des catégories sélectionnées).";
+        };
+      };
+
+      superpowers = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Activer les skills du dépôt obra/superpowers.";
+        };
+        targets = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "Liste des skills à importer (vide pour tous les skills du dépôt).";
         };
       };
     };
@@ -172,6 +196,6 @@ in
     ];
 
     # Projection immuable dans les répertoires cibles (~/.gemini/config/skills/, ~/.config/opencode/skills/, ...)
-    home.file = anthropicEntries // mattpocockEntries // customEntries;
+    home.file = anthropicEntries // mattpocockEntries // superpowersEntries // customEntries;
   };
 }
