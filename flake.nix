@@ -95,6 +95,7 @@
           programs.prettier.enable = true;
           settings.global.excludes = [
             ".agents/**"
+            ".worktrees/**"
             "os/secrets/**"
           ];
         }
