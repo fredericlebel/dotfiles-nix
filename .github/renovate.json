@@ -67,10 +67,21 @@
 			"groupName": "nix-agent-skills"
 		},
 		{
+			"description": "Isoler les mises à jour hebdomadaires d'antigravity-nix",
+			"matchManagers": ["nix"],
+			"matchPackageNames": ["antigravity-nix"],
+			"groupName": "nix-antigravity"
+		},
+		{
 			"description": "Grouper les autres inputs Nix du Flake racine",
 			"matchManagers": ["nix"],
 			"matchFileNames": ["flake.nix", "flake.lock"],
-			"matchPackageNames": ["!anthropic-agent-skills", "!mattpocock-agent-skills", "!superpowers-agent-skills"],
+			"matchPackageNames": [
+				"!anthropic-agent-skills",
+				"!mattpocock-agent-skills",
+				"!superpowers-agent-skills",
+				"!antigravity-nix"
+			],
 			"groupName": "nix-flake-inputs"
 		}
 	]

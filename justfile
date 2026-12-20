@@ -333,6 +333,89 @@ agent-skills-update-superpowers:
 agent-skills-find query="":
     npx skills find {{query}}
 
+# DAY 2 : ANTIGRAVITY (CLI agy & App 2.0)
+
+# [Day 2] Afficher l'état et les versions d'Antigravity (CLI, lockfile, app, plugins)
+[group('day-2')]
+[group('antigravity')]
+agy-status:
+    @echo "{{green}}🛰️  Antigravity: État de l'installation...{{reset}}"
+    @if command -v agy >/dev/null 2>&1; then \
+        echo "CLI installée : $(command -v agy) (v$(agy --version))"; \
+    else \
+        echo "CLI installée : absente"; \
+    fi
+    @if [ -f flake.lock ] && command -v jq >/dev/null 2>&1; then \
+        echo "Input flake.lock : $(jq -r '.nodes["antigravity-nix"].locked | "\(.owner)/\(.repo)@\(.rev[0:8])"' flake.lock)"; \
+    fi
+    @for app in "/Applications/Antigravity.app" "/Applications/Antigravity IDE.app"; do \
+        if [ -d "$app" ]; then \
+            echo "App présente : $app"; \
+        else \
+            echo "App absente  : $app"; \
+        fi; \
+    done
+    @if [ -d "$HOME/.gemini/config/plugins" ]; then \
+        echo "Plugins AGY  : $(ls -1 "$HOME/.gemini/config/plugins" | wc -l | tr -d ' ') ($(ls -1 "$HOME/.gemini/config/plugins" | tr '\n' ' '))"; \
+    else \
+        echo "Plugins AGY  : 0"; \
+    fi
+
+# [Day 2] Mettre à jour l'input Flake antigravity-nix et appliquer sur macOS
+[group('day-2')]
+[group('antigravity')]
+agy-update:
+    @echo "{{green}}🔄 Mise à jour de l'input Flake antigravity-nix...{{reset}}"
+    nix flake lock --update-input antigravity-nix
+    @if command -v jq >/dev/null 2>&1; then \
+        echo "Nouvelle révision : $(jq -r '.nodes["antigravity-nix"].locked.rev[0:8]' flake.lock)"; \
+    fi
+    @echo "{{green}}Application de la nouvelle version sur macOS...{{reset}}"
+    just switch-mac
+
+# [Day 2] Diagnostiquer la configuration AGY (JSON, sandbox Nix, symlinks plugins)
+[group('day-2')]
+[group('antigravity')]
+agy-doctor:
+    @echo "{{green}}🩺 Antigravity: Diagnostic de la configuration...{{reset}}"
+    @settings="$HOME/.gemini/antigravity-cli/settings.json"; \
+    if [ ! -e "$settings" ]; then \
+        echo "⚠️  settings.json absent ($settings)"; \
+    elif [ -L "$settings" ]; then \
+        echo "⚠️  settings.json est un symlink -> $(readlink "$settings") (le merge HM et agy-wrapper.sh l'ignoreront)"; \
+    elif jq empty "$settings" 2>/dev/null; then \
+        echo "✅ settings.json valide ($(stat -c '%a' "$settings" 2>/dev/null || stat -f '%Lp' "$settings"))"; \
+        for rule in "read_file(/nix/store)" "read_file(/etc/profiles/per-user/$USER)"; do \
+            if jq -e --arg r "$rule" '(.permissions.allow // []) | index($r) != null' "$settings" >/dev/null; then \
+                echo "✅ Règle présente : $rule"; \
+            else \
+                echo "⚠️  Règle manquante : $rule"; \
+            fi; \
+        done; \
+    else \
+        echo "❌ settings.json invalide (JSON corrompu)"; \
+        exit 1; \
+    fi
+    @mcp="$HOME/.gemini/config/mcp_config.json"; \
+    if [ -f "$mcp" ]; then \
+        if jq empty "$mcp" 2>/dev/null; then \
+            echo "✅ mcp_config.json valide"; \
+        else \
+            echo "❌ mcp_config.json invalide"; \
+            exit 1; \
+        fi; \
+    fi
+    @if [ -d "$HOME/.gemini/config/plugins" ]; then \
+        broken=$(find -L "$HOME/.gemini/config/plugins" -maxdepth 2 -type l 2>/dev/null || true); \
+        if [ -n "$broken" ]; then \
+            echo "❌ Liens symboliques cassés dans plugins :"; \
+            echo "$broken"; \
+            exit 1; \
+        else \
+            echo "✅ Plugins AGY : aucun symlink cassé"; \
+        fi; \
+    fi
+
 
 
 

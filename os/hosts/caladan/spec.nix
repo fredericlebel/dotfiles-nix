@@ -15,7 +15,7 @@
     zsh.enable = true;
     aerospace.enable = true;
     logseq.enable = true;
-    antigravity-cli.enable = true;
+    ai.antigravity.app.enable = true;
     ai.opencode.enable = true;
     terminals.ghostty.enable = true;
     terminals.rex.enable = true;

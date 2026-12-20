@@ -41,6 +41,68 @@ in
         ghostty.enable = true;
       };
       ai = {
+        antigravity = {
+          enable = true;
+          cli.enable = true;
+          app.enable = true;
+          ide.enable = false;
+          darwinBackend = "homebrew";
+          manageSettings = true;
+          settings = {
+            permissions = {
+              allow = [
+                "command(git status)"
+                "command(git diff)"
+                "command(git log)"
+                "command(git add)"
+                "command(git commit)"
+                "command(just check)"
+                "command(just check-host)"
+                "command(just fmt)"
+                "command(nix eval)"
+                "command(nix flake check)"
+                "command(nix fmt)"
+                "read_file(/nix/store)"
+                "read_file(/nix/var/nix/profiles)"
+                "read_file(/run/current-system)"
+                "read_file(/etc/profiles/per-user/${config.home.username})"
+              ];
+              deny = [
+                "read_file(.env)"
+                "read_file(.env.*)"
+                "read_file(**/.env)"
+                "read_file(**/.env.*)"
+                "read_file(~/.ssh/**)"
+                "read_file(~/.gnupg/**)"
+                "read_file(~/.config/sops/**)"
+                "read_file(~/.config/gh/**)"
+                "read_file(~/.kube/**)"
+                "read_file(~/.gemini/oauth_creds.json)"
+                "read_file(~/.gemini/antigravity-cli/antigravity-oauth-token)"
+                "command(sops -d)"
+                "command(git push --force)"
+                "command(git push -f)"
+                "command(git push origin main)"
+                "command(gh pr merge)"
+                "command(tea pr merge)"
+                "command(rm -rf /)"
+                "command(rm -rf ~)"
+              ];
+              ask = [
+                "command(git push)"
+                "command(colmena)"
+                "command(just deploy)"
+                "command(just deploy-all)"
+                "command(just switch-mac)"
+                "command(just edit-secret)"
+                "command(just rotate-secrets)"
+                "command(darwin-rebuild)"
+                "read_url(*)"
+                "execute_url(*)"
+              ];
+            };
+          };
+        };
         agent-skills = {
           enable = true;
           agyPlugins.enable = true;
