@@ -1,0 +1,15 @@
+title = "dotfiles-nix gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignorer les fichiers SOPS chiffrés, les lockfiles Nix et la clé publique GPG"
+paths = [
+  '''^os/secrets/.*\.yaml$''',
+  '''^flake\.lock$''',
+  '''^os/nix/dev/flake\.lock$''',
+]
+regexes = [
+  '''1DC57FE723A81635B4DC1F68F2E3BDFD356FE1F8''',
+]

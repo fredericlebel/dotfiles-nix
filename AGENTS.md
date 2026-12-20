@@ -68,6 +68,11 @@ Pour toute opération de formatage, de build, ou de déploiement, utilise **excl
 > [!IMPORTANT]
 > Les Flakes Nix évaluent uniquement les fichiers suivis par Git. Si tu crées ou modifies un fichier non suivi, tu **dois** impérativement lancer `git add <fichier>` (ou `git add .`) avant d'exécuter une commande de build ou d'évaluation (`nix flake check`, `just switch-mac`, etc.).
 
+### Validation locale automatique
+
+- **Hook `PostToolUse` (`.agents/hooks.json`)** : formate automatiquement en arrière-plan chaque fichier édité (`.nix` via `nixfmt`, `.tf` via `tofu fmt`, `.md`/`.json`/`.yaml` via `prettier`), en excluant `os/secrets/`, `.agents/` et `flake.lock`.
+- **Hooks `pre-commit` (via `os/nix/dev/flake.nix` / `direnv`)** : vérifient au commit le formatage, `statix`, `deadnix`, `tofu fmt`, `just --summary`, `gitleaks` (`.gitleaks.toml`) et le chiffrement SOPS de `os/secrets/*.yaml`.
+
 ---
 
 ## 3. Principes d'Architecture & Conception
