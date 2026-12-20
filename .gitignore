@@ -2,6 +2,9 @@
 result
 result-*
 
+# Git worktrees (AGY / superpowers)
+.worktrees/
+
 # Secrets
 .sops.yaml.tmp
 *.age
