@@ -17,5 +17,5 @@ Le fichier doit suivre la structure :
 
 ## Exemples disponibles
 
-- [feature-template.nix](file:///Users/flebel/repositories/nix-config/.agents/skills/create-nix-feature/examples/feature-template.nix) : Un squelette de feature système standard.
-- [home-manager-template.nix](file:///Users/flebel/repositories/nix-config/.agents/skills/create-nix-feature/examples/home-manager-template.nix) : Un squelette spécifique pour une feature home-manager (fichiers de conf utilisateur, packages utilisateur).
+- [feature-template.nix](examples/feature-template.nix) : Un squelette de feature système standard.
+- [home-manager-template.nix](examples/home-manager-template.nix) : Un squelette spécifique pour une feature home-manager (fichiers de conf utilisateur, packages utilisateur).

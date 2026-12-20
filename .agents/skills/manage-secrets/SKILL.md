@@ -7,8 +7,8 @@ Ce skill détaille les procédures pour manipuler et déclarer des secrets de ma
 
 ## Architecture SOPS dans le Dépôt
 
-Les secrets sont chiffrés avec SOPS et stockés dans le répertoire [os/secrets/](file:///Users/flebel/repositories/nix-config/os/secrets) sous forme de fichiers `<host>.yaml` ou de fichiers communs (ex: `vaultwarden.yaml`).
-Les clés publiques de chiffrement d'âge (Age) et les règles d'attribution des clés sont définies dans le fichier de configuration [.sops.yaml](file:///Users/flebel/repositories/nix-config/.sops.yaml).
+Les secrets sont chiffrés avec SOPS et stockés dans le répertoire [os/secrets/](../../../os/secrets) sous forme de fichiers `<host>.yaml` ou de fichiers communs (ex: `vaultwarden.yaml`).
+Les clés publiques de chiffrement d'âge (Age) et les règles d'attribution des clés sont définies dans le fichier de configuration [.sops.yaml](../../../.sops.yaml).
 
 ## Procédures courantes
 

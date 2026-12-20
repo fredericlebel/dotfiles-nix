@@ -37,7 +37,7 @@ hosts = {
 
 ## Modèles disponibles
 
-- [spec-darwin.nix](file:///Users/flebel/repositories/nix-config/.agents/skills/add-system-host/examples/spec-darwin.nix)
-- [spec-nixos.nix](file:///Users/flebel/repositories/nix-config/.agents/skills/add-system-host/examples/spec-nixos.nix)
-- [configuration.nix](file:///Users/flebel/repositories/nix-config/.agents/skills/add-system-host/examples/configuration.nix)
-- [home.nix](file:///Users/flebel/repositories/nix-config/.agents/skills/add-system-host/examples/home.nix)
+- [spec-darwin.nix](examples/spec-darwin.nix)
+- [spec-nixos.nix](examples/spec-nixos.nix)
+- [configuration.nix](examples/configuration.nix)
+- [home.nix](examples/home.nix)
