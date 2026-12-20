@@ -20,7 +20,7 @@ in
   config = lib.mkIf cfg.enable {
     nix-homebrew = {
       enable = true;
-      enableRosetta = true;
+      enableRosetta = false;
       inherit user;
       autoMigrate = true;
       trust = {
