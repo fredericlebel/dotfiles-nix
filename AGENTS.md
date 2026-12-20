@@ -12,10 +12,16 @@ Avant toute action modifiant le code du dépôt, respecte rigoureusement ce flux
     ```bash
     git checkout main && git pull --rebase
     ```
+- Vérifie que `main` n'a aucun commit local non poussé (`git status -sb`). En cas de dérive locale, crée la branche de travail explicitement depuis `origin/main` (`git fetch origin && git checkout -b <type>/<nom> origin/main`) afin de ne jamais embarquer de commits non liés dans une PR.
 
-### Branches de travail
+### Branches de travail & Worktrees
 
 - Ne commite jamais directement sur `main`.
+- Par défaut, isole chaque branche de travail dans un **git worktree dédié sous `.worktrees/<nom>`** (déjà ignoré par `.gitignore` et exclu de `treefmt`) afin de laisser le checkout principal propre sur `main` :
+    ```bash
+    git worktree add .worktrees/<nom> -b <type>/<nom> origin/main
+    ```
+    _(En fin de tâche, ne supprime jamais un worktree contenant des fichiers non commités sans confirmation explicite ; après ouverture d'une PR, conserve le worktree jusqu'au merge.)_
 - Crée une nouvelle branche en utilisant le préfixe correspondant au type de modification :
     - `feature/<nom>` : Nouvelle fonctionnalité, ajout d'un package, configuration d'un nouvel hôte.
     - `bugfix/<nom>` : Correction d'une erreur d'évaluation Nix ou d'un bug de configuration.

@@ -5,8 +5,8 @@ flake_path     := "."
 user           := "flebel"
 tailnet_domain := "taila562f9.ts.net"
 db_host        := "ecaz." + tailnet_domain
-green          := `tput setaf 2`
-reset          := `tput sgr0`
+green          := if env_var_or_default("NO_COLOR", "") == "" { GREEN } else { "" }
+reset          := if env_var_or_default("NO_COLOR", "") == "" { NORMAL } else { "" }
 
 [private]
 default:
@@ -361,7 +361,7 @@ agy-status:
         echo "Plugins AGY  : 0"; \
     fi
 
-# [Day 2] Mettre à jour l'input Flake antigravity-nix et appliquer sur macOS
+# [Day 2] Mettre à jour l'input Flake antigravity-nix (sans appliquer automatiquement)
 [group('day-2')]
 [group('antigravity')]
 agy-update:
@@ -370,8 +370,7 @@ agy-update:
     @if command -v jq >/dev/null 2>&1; then \
         echo "Nouvelle révision : $(jq -r '.nodes["antigravity-nix"].locked.rev[0:8]' flake.lock)"; \
     fi
-    @echo "{{green}}Application de la nouvelle version sur macOS...{{reset}}"
-    just switch-mac
+    @echo "{{green}}✅ flake.lock mis à jour. Exécutez 'just switch-mac' (après PR/merge ou test sur branche) pour appliquer.{{reset}}"
 
 # [Day 2] Diagnostiquer la configuration AGY (JSON, sandbox Nix, symlinks plugins)
 [group('day-2')]
