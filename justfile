@@ -421,6 +421,35 @@ agy-doctor:
         fi; \
     fi
 
-
-
+# [Day 2] Nettoyer les branches locales [gone] (après Squash & Merge) et pruner les worktrees
+[group('day-2')]
+[group('ops')]
+git-cleanup dry='false':
+    @echo "{{green}}🧹 Day 2 (Ops): Nettoyage des branches locales [gone] et des worktrees...{{reset}}"
+    @if ! git fetch --prune; then \
+        echo "⚠️  git fetch --prune a échoué (hors ligne ?), poursuite avec l'état local."; \
+    fi
+    @git worktree prune
+    @gone_branches=""; \
+    while IFS='|' read -r branch track head wtpath; do \
+        if [ "$track" = "[gone]" ] && [ "$branch" != "main" ] && [ "$head" != "*" ] && [ -z "$wtpath" ]; then \
+            gone_branches="${gone_branches}${branch}"$'\n'; \
+        fi; \
+    done < <(LC_ALL=C git for-each-ref --format='%(refname:short)|%(upstream:track)|%(HEAD)|%(worktreepath)' refs/heads); \
+    if [ -z "$gone_branches" ]; then \
+        echo "✅ Aucune branche locale [gone] à supprimer."; \
+    elif [ "{{dry}}" = "true" ]; then \
+        echo "🔎 [dry-run] Branches locales [gone] qui seraient supprimées :"; \
+        while IFS= read -r b; do \
+            if [ -n "$b" ]; then \
+                echo "  - $b"; \
+            fi; \
+        done <<< "$gone_branches"; \
+    else \
+        while IFS= read -r b; do \
+            if [ -n "$b" ]; then \
+                git branch -D "$b"; \
+            fi; \
+        done <<< "$gone_branches"; \
+    fi
 
