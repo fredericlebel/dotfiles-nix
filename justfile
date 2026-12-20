@@ -300,32 +300,38 @@ agent-skills-list:
         echo "Aucun skill OpenCode installé pour le moment."; \
     fi
 
-# [Day 2] Mettre à jour l'input Flake des skills d'Anthropic
+# [Day 2] Mettre à jour l'input Flake des skills d'Anthropic (sans appliquer automatiquement)
 [group('day-2')]
 [group('agent-skills')]
 agent-skills-update-anthropic:
     @echo "{{green}}🔄 Mise à jour de l'input Flake anthropic-agent-skills...{{reset}}"
     nix flake lock --update-input anthropic-agent-skills
-    @echo "{{green}}Application de la nouvelle version sur macOS...{{reset}}"
-    just switch-mac
+    @if command -v jq >/dev/null 2>&1; then \
+        echo "Nouvelle révision : $(jq -r '.nodes["anthropic-agent-skills"].locked.rev[0:8]' flake.lock)"; \
+    fi
+    @echo "{{green}}✅ flake.lock mis à jour. Exécutez 'just switch-mac' (après PR/merge ou test sur branche) pour appliquer.{{reset}}"
 
-# [Day 2] Mettre à jour l'input Flake des skills de Matt Pocock
+# [Day 2] Mettre à jour l'input Flake des skills de Matt Pocock (sans appliquer automatiquement)
 [group('day-2')]
 [group('agent-skills')]
 agent-skills-update-mattpocock:
     @echo "{{green}}🔄 Mise à jour de l'input Flake mattpocock-agent-skills...{{reset}}"
     nix flake lock --update-input mattpocock-agent-skills
-    @echo "{{green}}Application de la nouvelle version sur macOS...{{reset}}"
-    just switch-mac
+    @if command -v jq >/dev/null 2>&1; then \
+        echo "Nouvelle révision : $(jq -r '.nodes["mattpocock-agent-skills"].locked.rev[0:8]' flake.lock)"; \
+    fi
+    @echo "{{green}}✅ flake.lock mis à jour. Exécutez 'just switch-mac' (après PR/merge ou test sur branche) pour appliquer.{{reset}}"
 
-# [Day 2] Mettre à jour l'input Flake des skills Superpowers (obra/superpowers)
+# [Day 2] Mettre à jour l'input Flake des skills Superpowers (obra/superpowers, sans appliquer automatiquement)
 [group('day-2')]
 [group('agent-skills')]
 agent-skills-update-superpowers:
     @echo "{{green}}🔄 Mise à jour de l'input Flake superpowers-agent-skills...{{reset}}"
     nix flake lock --update-input superpowers-agent-skills
-    @echo "{{green}}Application de la nouvelle version sur macOS...{{reset}}"
-    just switch-mac
+    @if command -v jq >/dev/null 2>&1; then \
+        echo "Nouvelle révision : $(jq -r '.nodes["superpowers-agent-skills"].locked.rev[0:8]' flake.lock)"; \
+    fi
+    @echo "{{green}}✅ flake.lock mis à jour. Exécutez 'just switch-mac' (après PR/merge ou test sur branche) pour appliquer.{{reset}}"
 
 # [Day 2] Rechercher des skills dans le catalogue communautaire skills.sh
 [group('day-2')]
