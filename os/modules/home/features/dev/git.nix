@@ -24,6 +24,8 @@ in
     programs.git = {
       enable = true;
 
+      ignores = [ ".worktrees/" ];
+
       signing = {
         key = "1DC57FE723A81635B4DC1F68F2E3BDFD356FE1F8";
         signByDefault = true;
@@ -39,6 +41,10 @@ in
           editor = "vim";
         };
 
+        fetch = {
+          prune = true;
+        };
+
         init = {
           defaultBranch = "main";
         };
@@ -50,6 +56,10 @@ in
         push = {
           default = "simple";
           autoSetupRemote = true;
+        };
+
+        rerere = {
+          enabled = true;
         };
 
         tag = {
