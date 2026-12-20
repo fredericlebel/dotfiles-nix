@@ -30,7 +30,7 @@ resource "github_branch_protection" "main" {
   required_linear_history         = true
 
   required_status_checks {
-    strict   = true
+    strict   = false # Évite les rebases en cascade entre PRs parallèles (Merge Queue indisponible sur compte perso)
     contexts = ["ci-success"]
   }
 
