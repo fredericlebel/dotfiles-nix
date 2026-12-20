@@ -63,8 +63,6 @@ in
           };
 
           mode.main.binding = {
-            "${mod}-enter" = "exec-and-forget open -n /Applications/WezTerm.app";
-
             "${mod}-comma" = "layout tiles horizontal vertical";
             "${mod}-period" = "layout accordion horizontal vertical";
 
