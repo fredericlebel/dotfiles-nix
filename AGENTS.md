@@ -40,15 +40,16 @@ Avant toute action modifiant le code du dépôt, respecte rigoureusement ce flux
 ### Publication et création de Pull Requests
 
 - Ne pousse jamais directement tes modifications sur `main`.
-- Une fois les commits effectués, pousse la branche de travail :
+- **Point de contrôle avant publication (modèle Anthropic)** : une fois les modifications terminées, commitées et vérifiées (`just fmt`, `just check`, tests), **arrête-toi pour présenter un bilan concis** (fichiers touchés, résumé des changements, résultats des vérifications) et **attends le feu vert explicite de l'utilisateur** avant d'exécuter `git push` et `gh pr create` (sauf si l'utilisateur a déjà demandé explicitement la publication dans son prompt).
+- Une fois le feu vert reçu, pousse la branche de travail :
     ```bash
     git push -u origin HEAD
     ```
-- Crée systématiquement une Pull Request (PR) sur GitHub. Utilise la CLI GitHub (`gh`) si elle est disponible et configurée. Privilégie la rédaction d'un titre et d'une description clairs (via les options `--title` et `--body`) décrivant précisément les changements, plutôt que d'utiliser uniquement `--fill` (qui peut laisser la description vide) :
+- Crée alors une Pull Request (PR) sur GitHub. Utilise la CLI GitHub (`gh`) si elle est disponible et configurée. Privilégie la rédaction d'un titre et d'une description clairs (via les options `--title` et `--body`) décrivant précisément les changements, plutôt que d'utiliser uniquement `--fill` (qui peut laisser la description vide) :
     ```bash
     gh pr create --title "type(scope): titre explicite" --body "Description détaillée des changements"
     ```
-- Si la CLI `gh` n'est pas disponible ou non connectée, demande poliment au utilisateur de créer la PR et fournis-lui le lien pour le faire.
+- Si la CLI `gh` n'est pas disponible ou non connectée, demande poliment à l'utilisateur de créer la PR et fournis-lui le lien pour le faire.
 
 ---
 
