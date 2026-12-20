@@ -16,7 +16,7 @@ in
     ../features/provision/rex.nix
     ../features/podman.nix
     ../features/system-defaults.nix
-    ../features/antigravity-cli.nix
+    ../features/provision/antigravity.nix
     ../../shared/zsh.nix
   ];
 
@@ -31,7 +31,7 @@ in
       terminals.ghostty.enable = lib.mkDefault true;
       homebrew.enable = lib.mkDefault true;
       podman.enable = lib.mkDefault true;
-      antigravity-cli.enable = lib.mkDefault true;
+      ai.antigravity.app.enable = lib.mkDefault true;
       ai.opencode.enable = lib.mkDefault true;
       editors.vscode = {
         enable = lib.mkDefault true;
