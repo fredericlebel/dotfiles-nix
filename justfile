@@ -62,7 +62,7 @@ setup-mac:
 [group('day-0')]
 install-server host ip:
     @echo "{{green}}💿 Day 0 (Install): Déploiement NixOS sur métal nu ({{host}})...{{reset}}"
-    git add .
+    git add -N os/ flake.nix flake.lock
     nix run github:nix-community/nixos-anywhere -- --build-on remote --flake .#{{host}} root@{{ip}}
 
 # DAY 1 : INITIALISATION & CODE (Le premier lancement)
@@ -109,7 +109,7 @@ check-all:
 [macos]
 switch-mac host=`hostname -s`:
     @echo "{{green}}🍏 Day 2 (Deploy): Mise à jour de {{host}}...{{reset}}"
-    git add .
+    git add -N os/ flake.nix flake.lock
     nom build .#darwinConfigurations.{{host}}.system
     sudo ./result/sw/bin/darwin-rebuild switch --flake .#{{host}}
 
@@ -118,7 +118,7 @@ switch-mac host=`hostname -s`:
 [group('colmena')]
 deploy +TARGETS:
     @echo "{{green}}☁️  Day 2 (Deploy): Colmena apply sur {{ TARGETS }}...{{reset}}"
-    git add .
+    git add -N os/ flake.nix flake.lock
     colmena apply --verbose --on {{ TARGETS }} --build-on-target switch
 
 # [Day 2] Déployer sur tous les serveurs Linux définis dans l'inventaire via Colmena
@@ -126,7 +126,7 @@ deploy +TARGETS:
 [group('colmena')]
 deploy-all:
     @echo "{{green}}☁️  Day 2 (Deploy): Colmena apply sur ...{{reset}}"
-    git add .
+    git add -N os/ flake.nix flake.lock
     colmena apply --verbose --build-on-target switch
 
 # [Day 2] Déployer sur les serveurs Linux ciblés avec reboot via Colmena
@@ -134,7 +134,7 @@ deploy-all:
 [group('colmena')]
 deploy-reboot +TARGETS:
     @echo "{{green}}☁️  Day 2 (Deploy): Colmena apply + reboot sur {{ TARGETS }}...{{reset}}"
-    git add .
+    git add -N os/ flake.nix flake.lock
     colmena apply --verbose --on {{ TARGETS }} --build-on-target --reboot
 
 # DAY 2 : SECRETS (Gestion SOPS)
