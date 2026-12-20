@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       nix: ${{ steps.filter.outputs.nix }}
+      lint: ${{ steps.filter.outputs.lint }}
       devshell: ${{ steps.filter.outputs.devshell }}
       tofu: ${{ steps.filter.outputs.tofu }}
     steps:
@@ -26,6 +27,14 @@ jobs:
               - 'flake.lock'
               - 'os/**'
               - '.github/workflows/ci.yml'
+            lint:
+              - 'flake.nix'
+              - 'flake.lock'
+              - 'os/**'
+              - 'justfile'
+              - '**/*.md'
+              - '**/*.json'
+              - '.github/workflows/ci.yml'
             devshell:
               - 'os/nix/dev/**'
               - 'flake.nix'
@@ -37,7 +46,7 @@ jobs:
 
   linting:
     needs: [changes]
-    if: ${{ needs.changes.outputs.nix == 'true' }}
+    if: ${{ needs.changes.outputs.lint == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,8 +54,16 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@7a757cab7ee1211f45fdf169aa82f04b7296e697 # main
         with:
           use-flakehub: false
-      - name: Check formatting
+      - name: Check formatting (treefmt)
         run: nix fmt -- --ci
+      - name: Check justfile syntax
+        run: nix run nixpkgs#just -- --summary >/dev/null
+      - name: Check JSON configs
+        run: |
+          jq empty .github/renovate.json
+          if [ -f .agents/hooks.json ]; then
+            jq empty .agents/hooks.json
+          fi
 
   evaluation:
     needs: [changes]
@@ -93,14 +110,41 @@ jobs:
           tofu_version: v1.13.11
       - name: Check OpenTofu formatting
         run: tofu fmt -check -recursive infrastructure/
-      - name: Validate OpenTofu 01-core-network layer
+      - name: Validate OpenTofu layers
         run: |
-          cd infrastructure/01-core-network
-          tofu init -backend=false
-          tofu validate
+          for layer in 00-github 01-core-network; do
+            echo "Validating infrastructure/$layer..."
+            (cd "infrastructure/$layer" && tofu init -backend=false && tofu validate)
+          done
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify SOPS encryption on os/secrets/*.yaml
+        run: |
+          shopt -s nullglob
+          for f in os/secrets/*.yaml; do
+            if ! grep -q '^sops:' "$f"; then
+              echo "❌ Secret non chiffré SOPS détecté : $f" >&2
+              exit 1
+            fi
+          done
+          echo "✅ Tous les fichiers os/secrets/*.yaml sont chiffrés SOPS."
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: DeterminateSystems/magic-nix-cache-action@7a757cab7ee1211f45fdf169aa82f04b7296e697 # main
+        with:
+          use-flakehub: false
+      - name: Scan working tree with gitleaks
+        run: |
+          if [ -f .gitleaks.toml ]; then
+            nix run nixpkgs#gitleaks -- dir --no-banner --config .gitleaks.toml .
+          else
+            echo "ℹ️ .gitleaks.toml absent (en attente de la PR pre-commit) — scan gitleaks différé."
+          fi
 
   ci-success:
-    needs: [linting, evaluation, check-devshell, tofu-check]
+    needs: [linting, evaluation, check-devshell, tofu-check, security]
     if: always()
     runs-on: ubuntu-latest
     steps:
