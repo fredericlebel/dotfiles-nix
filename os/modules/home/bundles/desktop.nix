@@ -20,6 +20,7 @@ in
         core-utils.enable = true;
         desktop-utils.enable = true;
         htop.enable = true;
+        rclone.enable = true;
         screen.enable = true;
         starship.enable = true;
         yazi.enable = true;
@@ -86,6 +87,7 @@ in
                 "read_file(~/.gnupg/**)"
                 "read_file(~/.config/sops/**)"
                 "read_file(~/.config/gh/**)"
+                "read_file(~/.config/rclone/**)"
                 "read_file(~/.kube/**)"
                 "read_file(~/.gemini/oauth_creds.json)"
                 "read_file(~/.gemini/antigravity-cli/antigravity-oauth-token)"
