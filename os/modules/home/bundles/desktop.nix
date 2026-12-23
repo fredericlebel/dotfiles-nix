@@ -77,6 +77,13 @@ in
                 "read_file(/nix/var/nix/profiles)"
                 "read_file(/run/current-system)"
                 "read_file(/etc/profiles/per-user/${config.home.username})"
+                "mcp(pacer-mcp_pacer/pacer_pull_data)"
+                "mcp(pacer-mcp_pacer/pacer_sync_fitness)"
+                "mcp(pacer-mcp_pacer/pacer_query_database)"
+                "mcp(pacer-mcp_pacer/pacer_validate_dsl)"
+                "mcp(pacer-mcp_pacer/pacer_validate_week)"
+                "mcp(pacer-mcp_pacer/pacer_analyze_compliance)"
+                "mcp(pacer-mcp_pacer/pacer_get_health)"
               ];
               deny = [
                 "read_file(.env)"
@@ -111,6 +118,9 @@ in
                 "command(darwin-rebuild)"
                 "read_url(*)"
                 "execute_url(*)"
+                "mcp(pacer-mcp_pacer/pacer_push_workouts)"
+                "mcp(pacer-mcp_pacer/pacer_record_injury)"
+                "mcp(pacer-mcp_pacer/pacer_register_race)"
               ];
             };
           };
