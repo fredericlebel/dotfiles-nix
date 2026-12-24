@@ -23,7 +23,7 @@ in
     version = lib.mkOption {
       type = lib.types.str;
       # renovate: datasource=docker depName=docker.io/n8nio/n8n
-      default = "2.50.11";
+      default = "2.50.20";
       description = "Version / tag de l'image de conteneur n8n.";
     };
 
