@@ -23,6 +23,9 @@
       envFile = config.sops.secrets.forgejo-env.path;
       dbPasswordFile = config.sops.secrets.postgres-forgejo-password.path;
     };
+    infrastructure.pocket-id = {
+      encryptionKeyFile = config.sops.secrets.pocket-id-encryption-key.path;
+    };
   };
 
   # Activation du bundle VPS de base
@@ -39,6 +42,10 @@
     mode = "0400";
   };
   sops.secrets.forgejo-env = {
+    owner = "root";
+    mode = "0400";
+  };
+  sops.secrets.pocket-id-encryption-key = {
     owner = "root";
     mode = "0400";
   };

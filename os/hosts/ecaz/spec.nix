@@ -28,6 +28,11 @@ import ../template.nix
       forgejo = {
         enable = true;
       };
+      pocket-id = {
+        enable = true;
+        subdomain = "id";
+        public = true;
+      };
       tailscale = {
         enable = true;
         isExitNode = true;
