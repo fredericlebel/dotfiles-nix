@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  myMeta,
   pkgs,
   ...
 }:
@@ -22,10 +23,24 @@ let
         header_up X-Real-IP {remote_host}
       }
     '';
+
+  mkPublicHost =
+    {
+      port,
+      extraConfig ? "",
+    }:
+    ''
+      reverse_proxy 127.0.0.1:${toString port} {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+      }
+      ${extraConfig}
+    '';
 in
 {
   options.my.features.infrastructure.caddy = {
     enable = lib.mkEnableOption "Global Caddy instance with Tailscale";
+    openPublicPorts = lib.mkEnableOption "Ouvrir les ports HTTP/HTTPS (80/443) sur le pare-feu pour les hôtes publics";
     tailscaleAuthFile = lib.mkOption {
       type = lib.types.path;
       description = "Path to sops-nix secret file containing TS_AUTHKEY";
@@ -37,13 +52,22 @@ in
     _module.args = {
       myLib = {
         caddy = {
-          inherit mkTailscaleHost;
+          inherit mkTailscaleHost mkPublicHost;
         };
       };
     };
 
+    networking.firewall = lib.mkIf cfg.openPublicPorts {
+      allowedTCPPorts = [
+        80
+        443
+      ];
+      allowedUDPPorts = [ 443 ];
+    };
+
     services.caddy = {
       enable = true;
+      email = myMeta.adminEmail;
       globalConfig = ''
         metrics {
           per_host
