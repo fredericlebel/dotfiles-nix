@@ -55,6 +55,12 @@ in
       description = "Chemin vers le secret SOPS contenant ENCRYPTION_KEY.";
     };
 
+    staticApiKeyFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = "Chemin optionnel vers un secret SOPS contenant STATIC_API_KEY (pour le provisioning OpenTofu/API).";
+    };
+
     environmentFile = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
@@ -108,6 +114,9 @@ in
       enable = true;
       credentials = {
         ENCRYPTION_KEY = cfg.encryptionKeyFile;
+      }
+      // lib.optionalAttrs (cfg.staticApiKeyFile != null) {
+        STATIC_API_KEY = cfg.staticApiKeyFile;
       };
       environmentFile = lib.mkIf (cfg.environmentFile != null) cfg.environmentFile;
       settings = {

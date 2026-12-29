@@ -25,6 +25,7 @@
     };
     infrastructure.pocket-id = {
       encryptionKeyFile = config.sops.secrets.pocket-id-encryption-key.path;
+      staticApiKeyFile = config.sops.secrets.pocket-id-api-key.path;
     };
   };
 
@@ -44,9 +45,18 @@
   sops.secrets.forgejo-env = {
     owner = "root";
     mode = "0400";
+    restartUnits = [
+      "podman-forgejo.service"
+      "forgejo-oidc-setup.service"
+    ];
   };
   sops.secrets.pocket-id-encryption-key = {
     owner = "root";
     mode = "0400";
+  };
+  sops.secrets.pocket-id-api-key = {
+    owner = "root";
+    mode = "0400";
+    restartUnits = [ "pocket-id.service" ];
   };
 }

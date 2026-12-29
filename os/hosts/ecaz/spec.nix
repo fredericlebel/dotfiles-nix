@@ -27,6 +27,7 @@ import ../template.nix
       };
       forgejo = {
         enable = true;
+        oidc.enable = true;
       };
       pocket-id = {
         enable = true;

@@ -112,7 +112,7 @@ jobs:
         run: tofu fmt -check -recursive infrastructure/
       - name: Validate OpenTofu layers
         run: |
-          for layer in 00-github 01-core-network; do
+          for layer in 00-github 01-core-network 04-services; do
             echo "Validating infrastructure/$layer..."
             (cd "infrastructure/$layer" && tofu init -backend=false && tofu validate)
           done

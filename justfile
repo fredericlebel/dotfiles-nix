@@ -187,6 +187,7 @@ with-secrets *cmd:
      export TAILSCALE_OAUTH_CLIENT_SECRET="$(sops -d --extract '["tailscale-oauth-client-secret"]' os/secrets/tailscale.yaml)" && \
      export TF_VAR_discord_webhook_url="$(sops -d --extract '["tailscale-discord-webhook-url"]' os/secrets/tailscale.yaml)" && \
      export TF_VAR_tailscale_contact_email="$(sops -d --extract '["tailscale-contact-email"]' os/secrets/tailscale.yaml)" && \
+     export POCKETID_API_TOKEN="$(sops -d --extract '["pocket-id-api-key"]' os/secrets/ecaz.yaml)" && \
      {{cmd}}
 
 # [Day 2] OpenTofu: Initialiser un niveau d'infrastructure
@@ -230,6 +231,12 @@ tofu-fmt:
 tofu-validate layer='01-core-network':
     @echo "{{green}}🧅 OpenTofu: Validation (niveau: {{layer}})...{{reset}}"
     @just with-secrets tofu -chdir=infrastructure/{{layer}} validate
+
+# [Day 2] OpenTofu: Lire un output d'un niveau (ex: just tofu-output 04-services forgejo_client_id)
+[group('day-2')]
+[group('tofu')]
+tofu-output layer='04-services' *args:
+    @just with-secrets tofu -chdir=infrastructure/{{layer}} output {{args}}
 
 # DAY 2 : RESTIC & BACKUPS (Sauvegardes S3)
 
