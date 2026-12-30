@@ -29,6 +29,10 @@ import ../template.nix
         enable = true;
         oidc.enable = true;
       };
+      pacer = {
+        enable = true;
+        subdomain = "pacer";
+      };
       pocket-id = {
         enable = true;
         subdomain = "id";
