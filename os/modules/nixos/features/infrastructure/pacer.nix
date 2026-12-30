@@ -131,14 +131,14 @@ in
 
     uid = lib.mkOption {
       type = lib.types.int;
-      default = 975;
-      description = "UID fixe partagé entre l'utilisateur système pacer et le conteneur OCI.";
+      default = 10001;
+      description = "UID fixe partagé entre l'utilisateur système pacer et le conteneur OCI (aligné sur le Containerfile).";
     };
 
     gid = lib.mkOption {
       type = lib.types.int;
-      default = 975;
-      description = "GID fixe partagé entre le groupe système pacer et le conteneur OCI.";
+      default = 10001;
+      description = "GID fixe partagé entre le groupe système pacer et le conteneur OCI (aligné sur le Containerfile).";
     };
 
     stateDir = lib.mkOption {
@@ -215,7 +215,7 @@ in
 
     syncInterval = lib.mkOption {
       type = lib.types.str;
-      default = "5min";
+      default = "15min";
       description = "Intervalle du timer systemd pacer-data-sync.";
     };
 
@@ -401,8 +401,11 @@ in
           cfg.intervalsAthleteIdFile != null
         ) "${cfg.intervalsAthleteIdFile}:/run/secrets/pacer_intervals_athlete_id:ro";
         environment = {
-          PACER_MCP_ALLOWED_HOSTS = lib.concatStringsSep "," cfg.allowedHosts;
           PACER_DATA_DIR = cfg.containerDataDir;
+          PACER_MCP_AUTH_TOKEN_FILE = "/run/secrets/pacer_mcp_auth_token";
+          INTERVALS_API_KEY_FILE = "/run/secrets/pacer_intervals_api_key";
+          INTERVALS_ATHLETE_ID_FILE = "/run/secrets/pacer_intervals_athlete_id";
+          PACER_MCP_ALLOWED_HOSTS = lib.concatStringsSep "," cfg.allowedHosts;
           PYTHONDONTWRITEBYTECODE = "1";
           TZ = "America/Toronto";
         }
@@ -410,6 +413,11 @@ in
         extraOptions = [
           "--cap-drop=ALL"
           "--security-opt=no-new-privileges:true"
+          ''--health-cmd=python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${toString cfg.containerPort}/healthz', timeout=3).read()"''
+          "--health-interval=30s"
+          "--health-timeout=5s"
+          "--health-retries=3"
+          "--health-start-period=10s"
         ]
         ++ lib.optionals cfg.readOnlyRoot [
           "--read-only"
