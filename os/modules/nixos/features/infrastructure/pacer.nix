@@ -20,21 +20,26 @@ let
     else
       "StrictHostKeyChecking=accept-new";
 
-  gitSshCommand = "${pkgs.openssh}/bin/ssh -i ${toString cfg.sshKeyFile} -o IdentitiesOnly=yes -o ${sshKeyCheckOpt} -o UserKnownHostsFile=${knownHostsFile}";
+  gitSshCommand = "${pkgs.openssh}/bin/ssh -i ${toString cfg.sshKeyFile} -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o IdentitiesOnly=yes -o ${sshKeyCheckOpt} -o UserKnownHostsFile=${knownHostsFile}";
 
   prepareKnownHosts =
     if cfg.forgejoSshHostKey != null then
       ''
+        tmp_kh=$(mktemp "${sshDir}/known_hosts.XXXXXX")
         printf '[%s]:%s %s\n' \
           "${cfg.forgejoSshHost}" \
           "${toString cfg.forgejoSshPort}" \
-          "${cfg.forgejoSshHostKey}" > "${knownHostsFile}"
-        chmod 0600 "${knownHostsFile}"
+          "${cfg.forgejoSshHostKey}" > "$tmp_kh"
+        chmod 0600 "$tmp_kh"
+        mv -f "$tmp_kh" "${knownHostsFile}"
       ''
     else
       ''
-        touch "${knownHostsFile}"
-        chmod 0600 "${knownHostsFile}"
+        (
+          flock -w 30 9
+          touch "${knownHostsFile}"
+          chmod 0600 "${knownHostsFile}"
+        ) 9>"${sshDir}/.known_hosts.lock"
       '';
 
   waitForForgejoSsh = ''
@@ -52,6 +57,7 @@ let
       pkgs.coreutils
       pkgs.git
       pkgs.openssh
+      pkgs.util-linux
     ];
     text = ''
       export GIT_SSH_COMMAND="${gitSshCommand}"
@@ -65,7 +71,10 @@ let
         git -C "${srcDir}" remote set-url origin "${cfg.appRepoUrl}"
       fi
 
-      git -C "${srcDir}" fetch origin "${cfg.appBranch}"
+      (
+        flock -w 60 9
+        git -C "${srcDir}" fetch origin "${cfg.appBranch}"
+      ) 9>"${sshDir}/.known_hosts.lock"
       git -C "${srcDir}" checkout -B "${cfg.appBranch}" "origin/${cfg.appBranch}"
       git -C "${srcDir}" reset --hard "origin/${cfg.appBranch}"
     '';
@@ -328,6 +337,7 @@ in
       serviceConfig = {
         Type = "oneshot";
         User = "root";
+        TimeoutStartSec = "15min";
       };
       script = ''
         set -euo pipefail
@@ -356,6 +366,7 @@ in
       serviceConfig = {
         Type = "oneshot";
         User = "root";
+        TimeoutStartSec = "15min";
       };
       script = ''
         set -euo pipefail
@@ -414,9 +425,11 @@ in
         "pacer-init-image.service"
         "pacer-data-sync.service"
       ];
+      requires = [
+        "pacer-init-image.service"
+      ];
       wants = [
         "sops-install-secrets.service"
-        "pacer-init-image.service"
         "pacer-data-sync.service"
       ];
     };
@@ -428,6 +441,7 @@ in
         "network-online.target"
         "sops-install-secrets.service"
         "podman-forgejo.service"
+        "pacer-init-image.service"
       ];
       wants = [
         "network-online.target"
@@ -437,11 +451,13 @@ in
         pkgs.coreutils
         pkgs.git
         pkgs.openssh
+        pkgs.util-linux
       ];
       serviceConfig = {
         Type = "oneshot";
         User = "pacer";
         Group = "pacer";
+        TimeoutStartSec = "5min";
         ProtectSystem = "strict";
         ReadWritePaths = [
           dataDir
@@ -469,15 +485,32 @@ in
         ${prepareKnownHosts}
 
         if [ ! -d "${dataDir}/.git" ]; then
-          git -C "${dataDir}" init -b "${cfg.dataBranch}"
-          git -C "${dataDir}" remote add origin "${cfg.dataRepoUrl}"
+          if [ -z "$(ls -A "${dataDir}")" ]; then
+            (
+              flock -w 60 9
+              git clone --branch "${cfg.dataBranch}" "${cfg.dataRepoUrl}" "${dataDir}"
+            ) 9>"${sshDir}/.known_hosts.lock"
+          else
+            tmp_repo=$(mktemp -d)
+            trap 'rm -rf "$tmp_repo"' EXIT
+            (
+              flock -w 60 9
+              git clone --branch "${cfg.dataBranch}" "${cfg.dataRepoUrl}" "$tmp_repo"
+            ) 9>"${sshDir}/.known_hosts.lock"
+            cp -an "$tmp_repo"/. "${dataDir}/"
+            rm -rf "$tmp_repo"
+            trap - EXIT
+          fi
         else
           git -C "${dataDir}" remote set-url origin "${cfg.dataRepoUrl}"
         fi
 
-        if ! git -C "${dataDir}" rev-parse --verify HEAD >/dev/null 2>&1; then
-          git -C "${dataDir}" fetch origin "${cfg.dataBranch}"
-          git -C "${dataDir}" checkout -B "${cfg.dataBranch}" "origin/${cfg.dataBranch}"
+        if [ -n "$(git -C "${dataDir}" ls-files -u)" ] \
+          || [ -d "${dataDir}/.git/rebase-merge" ] \
+          || [ -d "${dataDir}/.git/rebase-apply" ] \
+          || [ -f "${dataDir}/.git/MERGE_HEAD" ]; then
+          echo "Conflit ou opération Git interrompue détectée dans ${dataDir}, intervention manuelle requise." >&2
+          exit 1
         fi
 
         git -C "${dataDir}" config user.name "${cfg.gitAuthorName}"
@@ -488,14 +521,22 @@ in
           git -C "${dataDir}" commit -m "chore(pacer-data): sync automatique (${config.networking.hostName})"
         fi
 
-        if ! git -C "${dataDir}" pull --rebase --autostash origin "${cfg.dataBranch}"; then
-          git -C "${dataDir}" rebase --abort || true
-          echo "Échec du rebase sur ${cfg.dataRepoUrl} (${cfg.dataBranch}), rebase annulé." >&2
+        if ! (
+          flock -w 60 9
+          git -C "${dataDir}" pull --rebase origin "${cfg.dataBranch}"
+        ) 9>"${sshDir}/.known_hosts.lock"; then
+          if [ -d "${dataDir}/.git/rebase-merge" ] || [ -d "${dataDir}/.git/rebase-apply" ]; then
+            git -C "${dataDir}" rebase --abort || true
+          fi
+          echo "Échec du rebase sur ${cfg.dataRepoUrl} (${cfg.dataBranch}), synchronisation annulée." >&2
           exit 1
         fi
 
         if [ -n "$(git -C "${dataDir}" log "origin/${cfg.dataBranch}..HEAD" --oneline)" ]; then
-          git -C "${dataDir}" push origin "${cfg.dataBranch}"
+          (
+            flock -w 60 9
+            git -C "${dataDir}" push origin "${cfg.dataBranch}"
+          ) 9>"${sshDir}/.known_hosts.lock"
         fi
       '';
     };
