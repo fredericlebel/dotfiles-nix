@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  myLib,
   myMeta,
   ...
 }:
@@ -17,20 +18,16 @@ let
 in
 {
   config = lib.mkIf (cfg.enable && cfg.role == "server") {
+    my.features.infrastructure.caddy.enable = true;
+
     services = {
       caddy.virtualHosts."${myFqdn}" = {
-        extraConfig = ''
-          bind tailscale/${cfg.subdomain}
-
-          tls {
-            get_certificate tailscale
-          }
-
-          reverse_proxy 127.0.0.1:3000 {
-            header_up Host {host}
-            header_up X-Real-IP {remote_host}
-          }
-        '';
+        logFormat = myLib.caddy.mkAccessLogFormat myFqdn;
+        extraConfig = myLib.caddy.mkTailscaleHost {
+          inherit (cfg) subdomain;
+          port = 3000;
+          maxBodySize = "10MB";
+        };
       };
 
       grafana = {
@@ -99,11 +96,20 @@ in
             job_name = "caddy";
             static_configs = [
               {
-                targets = [ "127.0.0.1:2019" ];
+                targets = [ "127.0.0.1:2020" ];
                 labels.instance = "ix";
               }
               {
-                targets = [ "100.87.11.46:2019" ];
+                targets = [ "100.87.11.46:2020" ];
+                labels.instance = "ecaz";
+              }
+            ];
+          }
+          {
+            job_name = "crowdsec";
+            static_configs = [
+              {
+                targets = [ "100.87.11.46:6060" ];
                 labels.instance = "ecaz";
               }
             ];
@@ -140,6 +146,7 @@ in
           ./rules/prometheus-rules.yml
           ./rules/node-exporter.yml
           ./rules/postgres-exporter.yml
+          ./rules/caddy.yml
         ];
       };
 

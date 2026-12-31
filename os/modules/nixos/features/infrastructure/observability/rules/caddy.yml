@@ -1,0 +1,29 @@
+groups:
+  - name: CaddySecurity
+    rules:
+      - alert: CaddyRateLimitSpike
+        expr: 'sum by (instance, host) (rate(caddy_http_responses_total{code="429"}[5m])) > 0.2'
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pic de rate limiting Caddy (429) sur {{ $labels.host }} ({{ $labels.instance }})"
+          description: "Plus de 0.2 req/s bloquées en HTTP 429 sur {{ $labels.host }} depuis 2 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+      - alert: CaddyHigh5xxRate
+        expr: '(sum by (instance, host) (rate(caddy_http_responses_total{code=~"5.."}[5m])) / clamp_min(sum by (instance, host) (rate(caddy_http_responses_total[5m])), 0.001) > 0.05) and (sum by (instance, host) (rate(caddy_http_responses_total{code=~"5.."}[5m])) > 0.05)'
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Taux élevé d'erreurs 5xx Caddy sur {{ $labels.host }} ({{ $labels.instance }})"
+          description: "Le taux de réponses 5xx dépasse 5 % sur {{ $labels.host }} depuis 5 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+      - alert: CrowdsecActiveBansSpike
+        expr: 'sum by (instance) (cs_active_decisions{origin="crowdsec"}) > 20'
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pic de bannissements locaux CrowdSec sur {{ $labels.instance }}"
+          description: "Plus de 20 décisions locales actives dans CrowdSec sur {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

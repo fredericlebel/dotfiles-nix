@@ -42,6 +42,9 @@ import ../template.nix
         subdomain = "id";
         public = true;
       };
+      security.crowdsec = {
+        enable = true;
+      };
       tailscale = {
         enable = true;
         isExitNode = true;

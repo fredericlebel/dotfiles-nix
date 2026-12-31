@@ -43,15 +43,17 @@ in
     };
 
     services.caddy.virtualHosts."${internalDomain}" = {
+      logFormat = myLib.caddy.mkAccessLogFormat internalDomain;
       extraConfig = myLib.caddy.mkTailscaleHost {
         inherit (cfg) subdomain;
         port = 8123;
+        maxBodySize = "50MB";
+        permissionsPolicy = "camera=(), microphone=(self), geolocation=(), payment=(), usb=()";
       };
     };
 
     systemd.tmpfiles.rules = [
       "d /var/lib/home-assistant 0755 root root -"
-      "d /var/log/caddy.nix 0755 caddy caddy -"
     ];
 
     virtualisation.podman.defaultNetwork.settings.dns_enabled = true;

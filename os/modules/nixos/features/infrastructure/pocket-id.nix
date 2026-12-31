@@ -98,17 +98,64 @@ in
       databases = [ config.services.pocket-id.user ];
     };
 
-    services.caddy.virtualHosts."${effectiveDomain}" = {
-      extraConfig =
-        if cfg.public then
-          myLib.caddy.mkPublicHost {
-            inherit (cfg) port;
+    services.caddy.virtualHosts."${effectiveDomain}" =
+      let
+        webauthnPermissions = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self)";
+        pocketIdProxyConfig = ''
+          transport http {
+            dial_timeout 30s
+            response_header_timeout 60s
           }
-        else
-          myLib.caddy.mkTailscaleHost {
-            inherit (cfg) subdomain port;
-          };
-    };
+        '';
+      in
+      {
+        logFormat = myLib.caddy.mkAccessLogFormat effectiveDomain;
+        extraConfig =
+          if cfg.public then
+            myLib.caddy.mkPublicHost {
+              inherit (cfg) port;
+              maxBodySize = "5MB";
+              frameOptions = "DENY";
+              permissionsPolicy = webauthnPermissions;
+              tlsProtocols = "tls1.3";
+              rateLimitZones = [
+                {
+                  name = "pocket_id_global";
+                  events = 120;
+                  window = "1m";
+                }
+                {
+                  name = "pocket_id_auth_burst";
+                  paths = [
+                    "/api/webauthn/*"
+                    "/api/oidc/*"
+                    "/api/one-time-access-token*"
+                  ];
+                  events = 8;
+                  window = "10s";
+                }
+                {
+                  name = "pocket_id_auth_sustained";
+                  paths = [
+                    "/api/webauthn/*"
+                    "/api/oidc/*"
+                    "/api/one-time-access-token*"
+                  ];
+                  events = 20;
+                  window = "1m";
+                }
+              ];
+              reverseProxyExtraConfig = pocketIdProxyConfig;
+            }
+          else
+            myLib.caddy.mkTailscaleHost {
+              inherit (cfg) subdomain port;
+              maxBodySize = "5MB";
+              frameOptions = "DENY";
+              permissionsPolicy = webauthnPermissions;
+              reverseProxyExtraConfig = pocketIdProxyConfig;
+            };
+      };
 
     services.pocket-id = {
       enable = true;

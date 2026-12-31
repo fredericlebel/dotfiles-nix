@@ -1,6 +1,7 @@
 {
   imports = [
     ./auditd.nix
+    ./crowdsec.nix
     ./fail2ban.nix
     ./hardening.nix
     ./intrusion-detection.nix

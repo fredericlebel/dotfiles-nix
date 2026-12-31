@@ -31,9 +31,13 @@ in
     my.features.infrastructure.caddy.enable = true;
 
     services.caddy.virtualHosts."${internalDomain}" = {
+      logFormat = myLib.caddy.mkAccessLogFormat internalDomain;
       extraConfig = myLib.caddy.mkTailscaleHost {
         inherit (cfg) subdomain;
         port = config.services.vaultwarden.config.ROCKET_PORT;
+        maxBodySize = "100MB";
+        referrerPolicy = "no-referrer";
+        permissionsPolicy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self), clipboard-write=(self)";
       };
     };
 

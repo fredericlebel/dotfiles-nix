@@ -53,9 +53,11 @@ in
     services.tailscale.enable = true;
 
     services.caddy.virtualHosts."${internalDomain}" = {
+      logFormat = myLib.caddy.mkAccessLogFormat internalDomain;
       extraConfig = myLib.caddy.mkTailscaleHost {
         inherit (cfg) subdomain;
         inherit (cfg) port;
+        maxBodySize = "50MB";
       };
     };
 
@@ -108,7 +110,6 @@ in
     # 4. Permissions répertoires
     systemd.tmpfiles.rules = [
       "d /var/lib/n8n 0750 1000 1000 -"
-      "d /var/log/caddy.nix 0755 caddy caddy -"
     ];
 
     # 5. Conteneur OCI Podman
