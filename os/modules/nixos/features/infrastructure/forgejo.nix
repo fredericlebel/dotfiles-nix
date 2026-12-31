@@ -86,9 +86,11 @@ in
     };
 
     services.caddy.virtualHosts."${internalDomain}" = {
+      logFormat = myLib.caddy.mkAccessLogFormat internalDomain;
       extraConfig = myLib.caddy.mkTailscaleHost {
         inherit (cfg) subdomain;
         port = 3000;
+        maxBodySize = "512MB";
       };
     };
 

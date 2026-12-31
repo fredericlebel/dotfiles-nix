@@ -331,8 +331,11 @@ in
     my.features.infrastructure.caddy.enable = true;
 
     services.caddy.virtualHosts."${internalDomain}" = {
+      logFormat = myLib.caddy.mkAccessLogFormat internalDomain;
       extraConfig = myLib.caddy.mkTailscaleHost {
         inherit (cfg) subdomain port;
+        maxBodySize = "10MB";
+        frameOptions = "DENY";
         reverseProxyExtraConfig = "flush_interval -1";
       };
     };
