@@ -140,6 +140,22 @@ in
 
     users.users.crowdsec.extraGroups = lib.optionals cfg.enableCaddyAcquisition [ "caddy" ];
 
+    # Si systemd avait migré /var/lib/crowdsec* vers /var/lib/private/* (via DynamicUser=true),
+    # restaure de vrais répertoires sous /var/lib/ pour permettre l'usage interactif de `sudo cscli`.
+    system.activationScripts.crowdsec-restore-statedir = {
+      deps = [ "users" ];
+      text = ''
+        for dir in crowdsec crowdsec-firewall-bouncer-register; do
+          if [ -L "/var/lib/$dir" ] && [ -d "/var/lib/private/$dir" ]; then
+            rm -f "/var/lib/$dir"
+            mv "/var/lib/private/$dir" "/var/lib/$dir"
+            chown -R ${config.services.crowdsec.user}:${config.services.crowdsec.group} "/var/lib/$dir"
+            chmod 0750 "/var/lib/$dir"
+          fi
+        done
+      '';
+    };
+
     # Enregistrement CAPI idempotent (pull de la blocklist communautaire CrowdSec)
     systemd.services.crowdsec-capi-register = {
       description = "Enregistrement idempotent CrowdSec CAPI (blocklist communautaire)";
@@ -158,9 +174,8 @@ in
         Type = "oneshot";
         User = config.services.crowdsec.user;
         Group = config.services.crowdsec.group;
-        DynamicUser = true;
-        StateDirectory = "crowdsec";
         ReadWritePaths = [
+          "/var/lib/crowdsec"
           "/etc/crowdsec"
         ];
         ProtectSystem = "strict";
@@ -179,7 +194,9 @@ in
       '';
     };
 
-    systemd.services.crowdsec-update-hub.serviceConfig.StateDirectory = "crowdsec";
+    systemd.services.crowdsec-update-hub.serviceConfig = {
+      DynamicUser = lib.mkForce false;
+    };
 
     systemd.services.crowdsec = {
       after = [
@@ -199,7 +216,7 @@ in
         "network-online.target"
       ];
       serviceConfig = {
-        StateDirectory = "crowdsec";
+        DynamicUser = lib.mkForce false;
         # Requis pour que le groupe supplémentaire `caddy` puisse lire /var/log/caddy (0750/0640)
         PrivateUsers = lib.mkIf cfg.enableCaddyAcquisition (lib.mkForce false);
         SupplementaryGroups = lib.optionals cfg.enableCaddyAcquisition [ "caddy" ];
@@ -215,6 +232,20 @@ in
       settings = {
         mode = "nftables";
         update_frequency = "10s";
+      };
+    };
+
+    systemd.services.crowdsec-firewall-bouncer-register = lib.mkIf cfg.firewallBouncer {
+      serviceConfig = {
+        DynamicUser = lib.mkForce false;
+        StateDirectory = lib.mkForce "crowdsec-firewall-bouncer-register";
+        ProtectSystem = "strict";
+        PrivateTmp = true;
+        NoNewPrivileges = true;
+        ReadWritePaths = [
+          "/var/lib/crowdsec"
+          "/etc/crowdsec"
+        ];
       };
     };
 
