@@ -140,14 +140,19 @@ in
         "podman-forgejo.service"
         "sops-install-secrets.service"
         "postgresql.service"
-      ];
+        "caddy.service"
+      ]
+      ++ lib.optional config.services.pocket-id.enable "pocket-id.service";
       wants = [
         "podman-forgejo.service"
         "sops-install-secrets.service"
-      ];
+        "caddy.service"
+      ]
+      ++ lib.optional config.services.pocket-id.enable "pocket-id.service";
       wantedBy = [ "multi-user.target" ];
       path = [
         pkgs.coreutils
+        pkgs.curl
         pkgs.gawk
         pkgs.gnugrep
         pkgs.podman
@@ -174,6 +179,13 @@ in
 
         for _ in $(seq 1 30); do
           if podman exec -u 1000 forgejo forgejo admin auth list >/dev/null 2>&1; then
+            break
+          fi
+          sleep 2
+        done
+
+        for _ in $(seq 1 30); do
+          if curl -fsS --max-time 5 "${cfg.oidc.autoDiscoverUrl}" >/dev/null 2>&1; then
             break
           fi
           sleep 2
