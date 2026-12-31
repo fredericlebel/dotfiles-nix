@@ -229,6 +229,28 @@ in
       description = "Liste des hôtes autorisés transmis via PACER_MCP_ALLOWED_HOSTS.";
     };
 
+    oidc = {
+      enable = lib.mkEnableOption "Authentification OAuth 2.1 / OIDC (Pocket ID, JWKS + RFC 9728) pour Pacer";
+
+      issuer = lib.mkOption {
+        type = lib.types.str;
+        default = "https://id.${myMeta.connectivity.rootDomain}";
+        description = "URL de l'émetteur OIDC (PACER_OIDC_ISSUER, ex: https://id.opval.com).";
+      };
+
+      resourceUrl = lib.mkOption {
+        type = lib.types.str;
+        default = "https://${internalDomain}/mcp";
+        description = "URL canonique de la ressource protégée MCP sans '/' final (PACER_MCP_RESOURCE_URL).";
+      };
+
+      allowedSubjects = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Liste des UUID sujets OIDC autorisés (PACER_OIDC_ALLOWED_SUBJECTS, verrou mono-athlète obligatoire, fail-closed).";
+      };
+    };
+
     readOnlyRoot = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -275,8 +297,21 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = cfg.mcpAuthTokenFile != null;
-        message = "my.features.infrastructure.pacer.mcpAuthTokenFile doit être défini (ex: via un secret SOPS).";
+        assertion = cfg.mcpAuthTokenFile != null || cfg.oidc.enable;
+        message = "Au moins une méthode d'authentification doit être configurée sur my.features.infrastructure.pacer (mcpAuthTokenFile et/ou oidc.enable).";
+      }
+      {
+        assertion = !cfg.oidc.enable || cfg.oidc.issuer != "";
+        message = "my.features.infrastructure.pacer.oidc.issuer doit être défini lorsque oidc.enable = true.";
+      }
+      {
+        assertion =
+          !cfg.oidc.enable || (cfg.oidc.resourceUrl != "" && !(lib.hasSuffix "/" cfg.oidc.resourceUrl));
+        message = "my.features.infrastructure.pacer.oidc.resourceUrl doit être défini sans '/' final lorsque oidc.enable = true.";
+      }
+      {
+        assertion = !cfg.oidc.enable || cfg.oidc.allowedSubjects != [ ];
+        message = "my.features.infrastructure.pacer.oidc.allowedSubjects doit contenir au moins un sujet OIDC (verrou mono-athlète fail-closed).";
       }
       {
         assertion = cfg.intervalsApiKeyFile != null;
@@ -298,6 +333,7 @@ in
     services.caddy.virtualHosts."${internalDomain}" = {
       extraConfig = myLib.caddy.mkTailscaleHost {
         inherit (cfg) subdomain port;
+        reverseProxyExtraConfig = "flush_interval -1";
       };
     };
 
@@ -402,12 +438,19 @@ in
         ) "${cfg.intervalsAthleteIdFile}:/run/secrets/pacer_intervals_athlete_id:ro";
         environment = {
           PACER_DATA_DIR = cfg.containerDataDir;
-          PACER_MCP_AUTH_TOKEN_FILE = "/run/secrets/pacer_mcp_auth_token";
           INTERVALS_API_KEY_FILE = "/run/secrets/pacer_intervals_api_key";
           INTERVALS_ATHLETE_ID_FILE = "/run/secrets/pacer_intervals_athlete_id";
           PACER_MCP_ALLOWED_HOSTS = lib.concatStringsSep "," cfg.allowedHosts;
           PYTHONDONTWRITEBYTECODE = "1";
           TZ = "America/Toronto";
+        }
+        // lib.optionalAttrs (cfg.mcpAuthTokenFile != null) {
+          PACER_MCP_AUTH_TOKEN_FILE = "/run/secrets/pacer_mcp_auth_token";
+        }
+        // lib.optionalAttrs cfg.oidc.enable {
+          PACER_OIDC_ISSUER = cfg.oidc.issuer;
+          PACER_MCP_RESOURCE_URL = cfg.oidc.resourceUrl;
+          PACER_OIDC_ALLOWED_SUBJECTS = lib.concatStringsSep "," cfg.oidc.allowedSubjects;
         }
         // cfg.environment;
         extraOptions = [
