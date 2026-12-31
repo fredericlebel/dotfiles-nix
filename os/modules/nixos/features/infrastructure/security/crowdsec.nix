@@ -51,6 +51,12 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # Contourne le module amont crowdsec-firewall-bouncer.nix de nixpkgs qui appelle
+    # `cscli` sans `-c` (et lit donc /etc/crowdsec/config.yaml par défaut).
+    environment.etc."crowdsec/config.yaml".source =
+      (pkgs.formats.yaml { }).generate "crowdsec.yaml"
+        config.services.crowdsec.settings.general;
+
     services.crowdsec = {
       enable = true;
       autoUpdateService = true;
@@ -152,8 +158,9 @@ in
         Type = "oneshot";
         User = config.services.crowdsec.user;
         Group = config.services.crowdsec.group;
+        DynamicUser = true;
+        StateDirectory = "crowdsec";
         ReadWritePaths = [
-          "/var/lib/crowdsec"
           "/etc/crowdsec"
         ];
         ProtectSystem = "strict";
@@ -165,12 +172,14 @@ in
         set -euo pipefail
         mkdir -p /var/lib/crowdsec/state
         if [ ! -s "${capiCredentialsPath}" ] || ! grep -q '^password:' "${capiCredentialsPath}"; then
-          if ! /run/current-system/sw/bin/cscli capi register; then
+          if ! ${lib.getExe' config.services.crowdsec.package "cscli"} -c /etc/crowdsec/config.yaml capi register; then
             echo "Avertissement : échec de l'enregistrement CAPI CrowdSec (hors ligne ?), poursuite en mode LAPI local." >&2
           fi
         fi
       '';
     };
+
+    systemd.services.crowdsec-update-hub.serviceConfig.StateDirectory = "crowdsec";
 
     systemd.services.crowdsec = {
       after = [
@@ -190,6 +199,7 @@ in
         "network-online.target"
       ];
       serviceConfig = {
+        StateDirectory = "crowdsec";
         # Requis pour que le groupe supplémentaire `caddy` puisse lire /var/log/caddy (0750/0640)
         PrivateUsers = lib.mkIf cfg.enableCaddyAcquisition (lib.mkForce false);
         SupplementaryGroups = lib.optionals cfg.enableCaddyAcquisition [ "caddy" ];
