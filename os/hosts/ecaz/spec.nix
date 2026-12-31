@@ -32,6 +32,10 @@ import ../template.nix
       pacer = {
         enable = true;
         subdomain = "pacer";
+        oidc = {
+          enable = true;
+          allowedSubjects = [ "3387ce1d-45e1-41c1-a2ed-058f196ca2cc" ];
+        };
       };
       pocket-id = {
         enable = true;

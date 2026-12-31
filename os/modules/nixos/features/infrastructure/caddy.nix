@@ -10,7 +10,12 @@ let
   cfg = config.my.features.infrastructure.caddy;
 
   mkTailscaleHost =
-    { subdomain, port }:
+    {
+      subdomain,
+      port,
+      reverseProxyExtraConfig ? "",
+      extraConfig ? "",
+    }:
     ''
       bind tailscale/${subdomain}
 
@@ -21,7 +26,8 @@ let
       reverse_proxy 127.0.0.1:${toString port} {
         header_up Host {host}
         header_up X-Real-IP {remote_host}
-      }
+      ${lib.optionalString (reverseProxyExtraConfig != "") "  ${reverseProxyExtraConfig}\n"}}
+      ${extraConfig}
     '';
 
   mkPublicHost =
