@@ -4,8 +4,11 @@ Ce niveau gère la configuration déclarative des services applicatifs de haut n
 
 ## Ressources gérées
 
-- **Pocket ID** (`pocket-id/pocketid` `~> 2.0`) :
+- **Pocket ID** (`pocket-id/pocketid` `~> 3.0`, compatible Pocket ID v3) :
     - Client OIDC `Forgejo` (`https://git.taila562f9.ts.net/user/oauth2/PocketID/callback`)
+
+> [!NOTE]
+> Lorsque `restrictAdminToPrivateNetworks = true` sur Pocket ID, `/api/admin/*` n'est accessible que depuis loopback et le Tailnet (`100.64.0.0/10`). Utilisez `ecaz` comme Exit Node Tailscale ou un override DNS `id.opval.com → 100.87.11.46` lors de l'exécution de `just tofu-plan` / `just tofu-apply 04-services`.
 
 ## Prérequis & Utilisation
 
