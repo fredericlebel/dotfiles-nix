@@ -103,7 +103,7 @@ let
       rateLimitZones ? [
         {
           name = "public_global";
-          events = 120;
+          events = 300;
           window = "1m";
         }
       ],
@@ -298,19 +298,23 @@ in
             ?Referrer-Policy "strict-origin-when-cross-origin"
             ?X-Permitted-Cross-Domain-Policies "none"
           }
+          handle_errors {
+            header -Server
+            respond "{err.status_code} {err.status_text}" {err.status_code}
+          }
         }
 
         (security-headers-public) {
           import security-headers-common
           header {
-            Strict-Transport-Security "max-age=31536000; includeSubDomains"
+            >Strict-Transport-Security "max-age=31536000; includeSubDomains"
           }
         }
 
         (security-headers-tailscale) {
           import security-headers-common
           header {
-            Strict-Transport-Security "max-age=31536000"
+            >Strict-Transport-Security "max-age=31536000"
           }
         }
 
