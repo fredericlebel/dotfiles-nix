@@ -19,7 +19,7 @@ in
     environment.etc."fail2ban/filter.d/caddy-abuse.conf" = lib.mkIf cfg.enableCaddyJail {
       text = ''
         [Definition]
-        failregex = ^.*"client_ip":"<HOST>".*"status":429[,}].*$
+        failregex = ^.*"client_ip":"<HOST>".*"uri":"/api/[^"]*".*"status":429[,}].*$
                     ^.*"client_ip":"<HOST>".*"uri":"[^"]*(?:\.env|\.git|wp-admin|wp-login|xmlrpc\.php|phpmyadmin|adminer|/cgi-bin/|\.php)".*"status":40[134][,}].*$
         ignoreregex =
         datepattern = "ts":%%s
@@ -68,7 +68,7 @@ in
           port     = http,https
           logpath  = ${config.services.caddy.logDir}/access-*.log
           backend  = auto
-          maxretry = 10
+          maxretry = 15
           findtime = 2m
           bantime  = 2h
         '';

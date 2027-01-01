@@ -198,19 +198,25 @@ in
               rateLimitZones = [
                 {
                   name = "pocket_id_global";
+                  events = 600;
+                  window = "1m";
+                }
+                {
+                  name = "pocket_id_api";
+                  paths = [ "/api/*" ];
                   events = 120;
                   window = "1m";
                 }
                 {
                   name = "pocket_id_auth_burst";
                   paths = sensitiveAuthPaths;
-                  events = 8;
+                  events = 10;
                   window = "10s";
                 }
                 {
                   name = "pocket_id_auth_sustained";
                   paths = sensitiveAuthPaths;
-                  events = 20;
+                  events = 30;
                   window = "1m";
                 }
               ];
